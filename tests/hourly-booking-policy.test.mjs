@@ -43,7 +43,7 @@ test('public grid, fixed grid, server API and PostgreSQL enforce the same new po
   const fixedUI=read('components/FixedAgendaManager.tsx');
   assert.match(store,/intervalMinutes = 60/);
   assert.match(store,/Math\.ceil\(openMins \/ 60\) \* 60/);
-  assert.match(bookingUI,/getSlotsForDayOfWeek\([\s\S]*?\n    60,\n    effectiveSchedule/);
+  assert.match(bookingUI,/getSlotsForDayOfWeek\([\s\S]*?\n    60,\n    daySchedule/);
   assert.match(fixedApi,/legacyUnchanged/);
   assert.match(fixedUI,/legacySlotUnchanged/);
   assert.match(migration,/BEFORE INSERT ON public\.appointments/);
