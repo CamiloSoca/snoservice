@@ -89,6 +89,9 @@ REVOKE ALL ON TABLE public.special_booking_activation,public.special_booking_day
 GRANT SELECT ON TABLE public.special_booking_activation,public.special_booking_days,
  public.special_booking_barbers,public.special_booking_services TO service_role;
 GRANT SELECT,INSERT ON TABLE public.special_booking_snapshots TO service_role;
+-- Configuración autenticada por administración mediante RPC transaccional.
+GRANT INSERT,UPDATE,DELETE ON TABLE public.special_booking_barbers TO service_role;
+GRANT UPDATE ON TABLE public.special_booking_days TO service_role;
 
 CREATE FUNCTION public.read_special_booking_offer(p_shop_id uuid, p_date date)
 RETURNS TABLE (barber_id uuid, service_id uuid, opens_at time, closes_at time,
