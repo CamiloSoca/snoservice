@@ -65,6 +65,7 @@ test('the 23rd and 30th offer all four verified barbers and exact date prices', 
     assert.ok(!calendarBookingSlots({...base, dateKey, service: {...beard, durationMinutes: 61}})
       .includes('23:00'));
     assert.equal(price({dateKey, timeSlot: '23:00',
+      service: {...cut, durationMinutes: 60},
       appointments: [{
         barberId: 'a',dateString: dateKey.endsWith('-23') ? 'Mié 23 Dic' : 'Mié 30 Dic',timeSlot: '23:30',
         durationMinutes: 30,createdAt: '2026-12-01T12:00:00Z',status: 'confirmado',
