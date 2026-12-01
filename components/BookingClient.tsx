@@ -37,6 +37,7 @@ import {seedPublicShopData} from '@/lib/public-shop-data';
 import {businessDayOptions, validateBookingTime} from '@/lib/appointment-rules';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {suggestEmailCorrection} from '@/lib/email-validation';
+import DecemberAccent from '@/components/DecemberAccent';
 import {fetchPublicBookingAvailability} from '@/lib/public-booking-availability';
 import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, type SpecialDayAvailability} from '@/lib/december-specials';
 
@@ -567,6 +568,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       </header>
 
       <main ref={bookingSectionRef} className="max-w-5xl mx-auto px-3 py-3 sm:px-4 sm:py-6 space-y-3 sm:space-y-5 scroll-mt-20">
+        <div className="mx-auto max-w-xl"><DecemberAccent compact/></div>
+
         <div className="max-w-md mx-auto grid grid-cols-2 gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
           <button
             type="button"
