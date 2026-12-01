@@ -146,14 +146,14 @@ export async function GET() {
     const paidSpecialIds=new Set(fixedMonthlyUses.map(use=>use.special_appointment_id).filter(Boolean));
     const appointmentsMapped = (appointments.data || []).map((row: any) => {
       const apt=paidSpecialIds.has(row.id) && row.status==='completado'
-        ? {...row,final_price:0}:row;
+        ? {...row,price_snapshot:0}:row;
       return ({
       id: apt.id,
       code: apt.code || '',
       serviceId: apt.service_id,
       serviceName: (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.name || 'Servicio',
-      servicePrice: Number(apt.final_price ?? apt.price_snapshot ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.price ?? 0),
-      priceSnapshot: Number(apt.final_price ?? apt.price_snapshot ?? 0),
+      servicePrice: Number(apt.price_snapshot ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.price ?? 0),
+      priceSnapshot: Number(apt.price_snapshot ?? 0),
       durationMinutes: Number(apt.duration_minutes ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.duration_minutes ?? 60),
       barberId: apt.barber_id,
       barberName: (Array.isArray(apt.barbers) ? apt.barbers[0] : apt.barbers)?.name || activeBarber.name,
