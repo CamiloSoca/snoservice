@@ -146,6 +146,7 @@ export interface ManualChargeItem {
 }
 
 export interface DayOption {
+  serviceDate?: string;
   dateString: string;
   dayName: string;
   dayNumber: string;
@@ -394,11 +395,12 @@ function mapBarber(d: any): BarberItem {
 function mapAppointment(d: any): AppointmentItem {
   const srv = Array.isArray(d.services) ? d.services[0] : d.services;
   const brb = Array.isArray(d.barbers) ? d.barbers[0] : d.barbers;
+  const priceSnapshot = Number(d.price_snapshot ?? srv?.price ?? 0);
   return {
     id: d.id, code: d.code || '',
     serviceId: d.service_id, serviceName: srv?.name || 'Servicio',
-    servicePrice: Number(srv?.price ?? d.price_snapshot ?? 0),
-    priceSnapshot: Number(d.price_snapshot ?? 0),
+    servicePrice: priceSnapshot,
+    priceSnapshot,
     durationMinutes: Number(d.duration_minutes ?? srv?.duration_minutes ?? 60),
     barberId: d.barber_id, barberName: brb?.name || 'Barbero',
     dateString: d.date_string, timeSlot: d.time_slot,
@@ -568,6 +570,7 @@ export interface FixedMonthlyUseItem {
   period_id: string;
   occurrence_date: string;
   completed_at: string;
+  special_appointment_id?: string | null;
   barber_earnings_snapshot?: number | string;
   commission_rate_snapshot?: number | string;
   barber_id?: string | null;
@@ -646,7 +649,13 @@ export async function getAdminDashboardSnapshot(): Promise<AdminDashboardSnapsho
     clearTimeout(timeout);
   }
 
-  const appointments = (payload.appointments || []).map(mapAppointment);
+  // Un corte especial cubierto forma parte del abono pagado. Conservar
+  // price_snapshot original en PostgreSQL pero mostrar ingreso efectivo $0.
+  const paidSpecialIds = new Set<string>(((payload.fixedMonthlyUses || []) as FixedMonthlyUseItem[])
+    .map(use=>use.special_appointment_id).filter((id):id is string=>Boolean(id)));
+  const appointments = (payload.appointments || []).map((row:any)=>
+    mapAppointment(paidSpecialIds.has(row.id) && row.status==='completado'
+      ? {...row,price_snapshot:0}:row));
   const services = (payload.services || []).map(mapService);
   const barbers = (payload.barbers || []).map(mapBarber);
   const expenses: ExpenseItem[] = (payload.expenses || []).map((d: any) => ({

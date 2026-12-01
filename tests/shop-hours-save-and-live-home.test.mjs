@@ -48,7 +48,7 @@ test('both shop and staff use the same clear schedule controls',()=>{
 test('public hours come from the dynamic catalog and refresh frequently',()=>{
  assert.match(home,/const activeSchedule = shopConfig\.schedule/);
  assert.match(publicRoute,/'Cache-Control': 'no-store'/);
- assert.match(provider,/setInterval\(refreshIfNeeded, 10_000\)/);
+ assert.match(provider,/setInterval\(refreshIfNeeded, 30_000\)/);
  assert.match(browserStore,/REVALIDATE_AFTER_MS = 15 \* 1000/);
  assert.match(browserStore,/publicShopStorageKey\(process\.env\.NEXT_PUBLIC_SUPABASE_URL/);
  assert.match(server,/case 'SAVE_BARBERS'/);

@@ -1,15 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
 import { PublicShopProvider } from "@/components/PublicShopProvider";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
 
 const shopName = process.env.NEXT_PUBLIC_SHOP_NAME || "13´Cut";
 const shopCity = process.env.NEXT_PUBLIC_SHOP_CITY || "Montevideo";
@@ -42,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={jakarta.variable}>
+    <html lang="es">
       <head>
         <style
           dangerouslySetInnerHTML={{
@@ -55,7 +47,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${jakarta.className} antialiased bg-zinc-950 text-zinc-100 min-h-screen overflow-y-auto overflow-x-clip pb-24 sm:pb-0 selection:bg-emerald-500/30 selection:text-emerald-200`}
+        className="antialiased bg-zinc-950 text-zinc-100 min-h-screen overflow-y-auto overflow-x-clip pb-24 sm:pb-0 selection:bg-emerald-500/30 selection:text-emerald-200"
       >
         <PublicShopProvider>
           {children}

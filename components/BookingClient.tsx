@@ -24,7 +24,6 @@ import {
   AppointmentItem,
   DayOption,
   DEFAULT_SHOP_CONFIG,
-  getPublicBookedSlots,
   createAppointment,
   buildRealOpenDays,
   getSlotsForDayOfWeek,
@@ -38,6 +37,9 @@ import {seedPublicShopData} from '@/lib/public-shop-data';
 import {businessDayOptions, validateBookingTime} from '@/lib/appointment-rules';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {suggestEmailCorrection} from '@/lib/email-validation';
+import DecemberAccent from '@/components/DecemberAccent';
+import {fetchPublicBookingAvailability} from '@/lib/public-booking-availability';
+import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, type SpecialDayAvailability} from '@/lib/december-specials';
 
 const BOOKING_COOLDOWN_MS = 60 * 1000;
 const BOOKING_STORAGE_KEY = '13cut_last_booking_ts';
@@ -107,6 +109,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
     [shopConfig.schedule],
   );
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [specialDays,setSpecialDays]=useState<SpecialDayAvailability>(()=>pendingSpecialDays());
   const [availabilityState, setAvailabilityState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
@@ -146,10 +149,11 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   // horario hasta completar la verificacion.
   useEffect(() => {
     let disposed = false;
-    void getPublicBookedSlots(true).then(
-      (slots) => {
+    void fetchPublicBookingAvailability().then(
+      ({appointments:slots,specialDays:days}) => {
         if (!disposed) {
           setAppointments(slots);
+          setSpecialDays(days);
           setAvailabilityState('ready');
         }
       },
@@ -171,8 +175,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       if (document.visibilityState === 'hidden' || refreshing) return;
       refreshing = true;
       try {
-        const latest = await getPublicBookedSlots(true);
-        if (!disposed) setAppointments(latest);
+        const latest = await fetchPublicBookingAvailability();
+        if (!disposed) {setAppointments(latest.appointments);setSpecialDays(latest.specialDays);}
       } catch (error) {
         console.error('No se pudo actualizar la disponibilidad:', error);
       } finally {
@@ -217,21 +221,30 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   const currentDayKey = activeDayObj ? dayKeyMap[activeDayObj.dayOfWeek] : 'martes';
   const effectiveSchedule = resolvedHours(shopConfig.schedule, selectedBarber?.workingSchedule);
   const rawSchedule = effectiveSchedule || {};
-  const currentDayRule = rawSchedule[currentDayKey] || {
+  const specialDate=activeDayObj?specialDateForLabel(activeDayObj.dateString):null;
+  const specialStatus=specialDate?specialDays[specialDate]:null;
+  const selectedOffer=specialStatus?.state==='active'
+    ? specialStatus.offers.find(o=>o.barberId===selectedBarber?.id && o.serviceId===selectedService?.id):null;
+  const specialHours=selectedOffer
+    ? {isOpen:true,openTime:selectedOffer.opensAt,closeTime:selectedOffer.closesAt}
+    : {isOpen:false,openTime:'07:00',closeTime:'07:00'};
+  const currentDayRule = specialDate ? specialHours : rawSchedule[currentDayKey] || {
     isOpen: true,
     openTime: '09:00',
     closeTime: '19:00',
   };
   const shopClosedOnSelectedDay = shopConfig.schedule[currentDayKey]?.isOpen !== true;
-  const closedDayMessage = shopClosedOnSelectedDay
+  const closedDayMessage = specialDate ? 'Esta jornada especial todavía no está habilitada para reservar.' : shopClosedOnSelectedDay
     ? 'La barbería está cerrada este día. Elegí otra fecha.'
     : `${selectedBarber?.name || 'El barbero'} no atiende este día. Elegí otra fecha.`;
 
+  const daySchedule=specialDate ? {...effectiveSchedule,[currentDayKey]:specialHours} : effectiveSchedule;
   const { morning: morningSlots, afternoon: afternoonSlots } = getSlotsForDayOfWeek(
     activeDayObj?.dayOfWeek ?? 2,
     60,
-    effectiveSchedule
+    daySchedule
   );
+  const displayedSelectedPrice=selectedOffer?.price??selectedService?.price??0;
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -245,7 +258,15 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
     const duration = selectedService?.durationMinutes || 60;
     // Solo comienzos en horas completas y sin solapamientos con reservas previas.
     // El servidor y PostgreSQL vuelven a comprobarlo antes de insertar.
-    if (validateBookingTime({
+    const special= specialDateForLabel(dateStr);
+    const active=special?specialDays[special]:null;
+    const offer=active?.state==='active'
+      ? active.offers.find(o=>o.barberId===barberId && o.serviceId===selectedService?.id):null;
+    if (special) {
+      // El 23/30 se permite exclusivamente el bloque 23:00-00:00 para
+      // corte de 60 min. La regla semanal general sigue siendo estricta.
+      if (!offer || !canOfferSpecialSlot(special,offer,timeSlot)) return true;
+    } else if (validateBookingTime({
       dateString: dateStr,
       timeSlot,
       durationMinutes: duration,
@@ -387,8 +408,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
         const created = await createAppointment({
           serviceId: selectedService.id,
           serviceName: selectedService.name,
-          servicePrice: selectedService.price,
-          priceSnapshot: selectedService.price,
+          servicePrice: displayedSelectedPrice,
+          priceSnapshot: displayedSelectedPrice,
           durationMinutes: selectedService.durationMinutes,
           barberId: selectedBarber.id,
           barberName: selectedBarber.name,
@@ -413,7 +434,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
         }
         // Una reserva concurrente requiere actualizar los horarios, no
         // volver a consultar antes de cada POST.
-        void getPublicBookedSlots(true).then(setAppointments).catch(() => {});
+        void fetchPublicBookingAvailability().then(v=>{setAppointments(v.appointments);setSpecialDays(v.specialDays)}).catch(() => {});
       } finally {
         setIsSubmitting(false);
       }
@@ -473,8 +494,9 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       setCancelCode('');
       setCancelEmail('');
       try {
-        const updatedSlots = await getPublicBookedSlots(true);
-        setAppointments(updatedSlots);
+        const updatedSlots = await fetchPublicBookingAvailability();
+        setAppointments(updatedSlots.appointments);
+        setSpecialDays(updatedSlots.specialDays);
         setAvailabilityState('ready');
       } catch (refreshError) {
         // Sin datos actualizados, bloquear los horarios hasta el reintento.
@@ -546,6 +568,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       </header>
 
       <main ref={bookingSectionRef} className="max-w-5xl mx-auto px-3 py-3 sm:px-4 sm:py-6 space-y-3 sm:space-y-5 scroll-mt-20">
+        <div className="mx-auto max-w-xl"><DecemberAccent compact/></div>
+
         <div className="max-w-md mx-auto grid grid-cols-2 gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
           <button
             type="button"
@@ -927,8 +951,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                             {availabilityState === 'error' && (
                               <button type="button" onClick={() => {
                                 setAvailabilityState('loading');
-                                void getPublicBookedSlots(true).then(
-                                  (slots) => { setAppointments(slots); setAvailabilityState('ready'); },
+                                void fetchPublicBookingAvailability().then(
+                                  (v) => { setAppointments(v.appointments);setSpecialDays(v.specialDays); setAvailabilityState('ready'); },
                                   () => setAvailabilityState('error')
                                 );
                               }} className="px-4 py-2 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-semibold">
@@ -1150,7 +1174,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                   <div className="pt-3 border-t border-zinc-800 flex justify-between items-center">
                     <span className="font-semibold">Total a abonar</span>
                     <span className="text-lg font-extrabold text-emerald-400">
-                      ${selectedService?.price || 0}
+                      ${displayedSelectedPrice}
                     </span>
                   </div>
                 </div>
@@ -1164,7 +1188,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800 px-3 pt-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))] shadow-2xl">
           {step >= 3 && selectedService && selectedBarber && (
             <p className="mx-auto mb-2 max-w-md truncate text-center text-[11px] font-semibold text-zinc-300" aria-live="polite">
-              {selectedService.name} · {selectedBarber.name} · {selectedTime ? selectedDate + ' ' + selectedTime + ' hs' : 'Elegí horario'} · <span className="text-emerald-400">${selectedService.price}</span>
+              {selectedService.name} · {selectedBarber.name} · {selectedTime ? selectedDate + ' ' + selectedTime + ' hs' : 'Elegí horario'} · <span className="text-emerald-400">${displayedSelectedPrice}</span>
             </p>
           )}
           <div className="max-w-md mx-auto flex items-center justify-between gap-3">
@@ -1180,7 +1204,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
               <div className="text-xs">
                 <span className="text-zinc-400 block">Total</span>
                 <span className="font-extrabold text-base text-emerald-400">
-                  ${selectedService?.price || 0}
+                  ${displayedSelectedPrice}
                 </span>
               </div>
             )}
@@ -1199,7 +1223,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                 {step === 4
                   ? isSubmitting
                     ? 'Confirmando...'
-                    : `Confirmar Turno ($${selectedService?.price || 0})`
+                    : `Confirmar Turno ($${displayedSelectedPrice})`
                   : 'Continuar'}
               </span>
               <ArrowRight className="w-4 h-4" />

@@ -62,7 +62,7 @@ export async function GET() {
           .select('id,name,active,commission_rate,is_owner')
           .eq('shop_id', SHOP_UUID).eq('id', session.sub).maybeSingle()),
         timed('appointments', db.from('appointments')
-          .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,client_name,client_phone,client_email,client_notes,price_snapshot,status,created_at,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
+          .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,client_name,client_phone,client_email,client_notes,price_snapshot,final_price,status,created_at,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
           .eq('shop_id', SHOP_UUID).eq('barber_id', session.sub)
           .order('created_at', {ascending: false})),
         timed('tips', db.from('tips')
@@ -118,7 +118,7 @@ export async function GET() {
       }
       if (fixedIds.data?.length) {
         const uses = await db.from('fixed_monthly_uses')
-          .select('fixed_booking_id,period_id,occurrence_date,completed_at,commission_rate_snapshot,barber_earnings_snapshot')
+          .select('fixed_booking_id,period_id,occurrence_date,completed_at,special_appointment_id,commission_rate_snapshot,barber_earnings_snapshot')
           .eq('shop_id',SHOP_UUID)
           .in('fixed_booking_id',fixedIds.data.map((row)=>row.id));
         if (uses.error) {
@@ -143,7 +143,11 @@ export async function GET() {
       .eq('shop_id',SHOP_UUID).eq('barber_id',session.sub);
     if(courtesyResult.error)return NextResponse.json({error:'No se pudieron cargar los servicios de cortesía.'},{status:503,headers});
 
-    const appointmentsMapped = (appointments.data || []).map((apt: any) => ({
+    const paidSpecialIds=new Set(fixedMonthlyUses.map(use=>use.special_appointment_id).filter(Boolean));
+    const appointmentsMapped = (appointments.data || []).map((row: any) => {
+      const apt=paidSpecialIds.has(row.id) && row.status==='completado'
+        ? {...row,price_snapshot:0}:row;
+      return ({
       id: apt.id,
       code: apt.code || '',
       serviceId: apt.service_id,
@@ -166,7 +170,7 @@ export async function GET() {
       barberEarningsSnapshot: apt.barber_earnings_snapshot == null ? null : Number(apt.barber_earnings_snapshot),
       businessEarningsSnapshot: apt.business_earnings_snapshot == null ? null : Number(apt.business_earnings_snapshot),
       completedCashRegisterId: apt.completed_cash_register_id ?? null,
-    }));
+    });});
 
     const mapEntry = (item: {
       id: string;

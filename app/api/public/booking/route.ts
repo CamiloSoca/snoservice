@@ -16,6 +16,8 @@ import {validateBookingTime, type BusinessSchedule} from '@/lib/appointment-rule
 import {suggestEmailCorrection} from '@/lib/email-validation';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {businessDayOptions} from '@/lib/appointment-rules';
+import {readPublishedSpecialDays} from '@/lib/special-booking-server';
+import {specialDateForLabel, canOfferSpecialSlot} from '@/lib/december-specials';
 
 // Los turnos se guardan como "Mié 21 Oct" (sin año), el mismo formato
 // generado por buildRealOpenDays. La agenda publica muestra los siguientes
@@ -61,6 +63,7 @@ export async function GET() {
       .select('barber_id,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates')
       .eq('shop_id',SHOP_UUID).eq('active',true);
     if(fixedErr)return NextResponse.json({error:'No se pudo consultar agenda fija.'},{status:503});
+    const specialDays=await readPublishedSpecialDays();
     const visibleDays=businessDayOptions(new Date(),30);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Montevideo',
       year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -69,7 +72,8 @@ export async function GET() {
     const startUtc=Date.parse(todayISO+'T00:00:00Z');
     const fixedSlots=(fixed||[]).flatMap(f=>visibleDays.flatMap((day,index)=>{
       const iso=new Date(startUtc+index*86400000).toISOString().slice(0,10);
-      return f.weekday===day.dayOfWeek && iso>=f.start_date && (!f.end_date||iso<=f.end_date)
+      return specialDays[iso as keyof typeof specialDays]?.state !== 'active' &&
+        f.weekday===day.dayOfWeek && iso>=f.start_date && (!f.end_date||iso<=f.end_date)
         && !(f.skipped_dates||[]).includes(iso)
         ? [{barberId:f.barber_id,dateString:day.dateString,timeSlot:f.time_slot,
             durationMinutes:f.duration_minutes,status:'confirmado'}] : [];
@@ -84,7 +88,7 @@ export async function GET() {
       status: apt.status || 'confirmado',
     }));
 
-    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots] }, {
+    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots], specialDays }, {
       headers: {'Cache-Control': 'private, no-store'},
     });
   } catch {
@@ -134,6 +138,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Fecha u horario inválido.' }, { status: 400 });
     }
 
+    const specialDate=specialDateForLabel(cleanDate);
     const supabase = getSupabaseServer();
 
     const [{ data: serviceRow, error: srvErr }, { data: barberRow, error: brbErr },
@@ -182,15 +187,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const realPrice = Number(serviceRow.price) || 0;
     const realDuration = Number(serviceRow.duration_minutes) || 60;
-    const timeError = validateBookingTime({
-      dateString: cleanDate,
-      timeSlot: cleanTime,
-      durationMinutes: realDuration,
-      schedule: resolvedHours(shopRow.schedule as BusinessSchedule,barberRow.working_schedule),
-    });
-    if (timeError) return NextResponse.json({error: timeError}, {status: 400});
+    const specialDays=specialDate?await readPublishedSpecialDays():null;
+    const dayState=specialDate?specialDays?.[specialDate]:null;
+    const specialOffer=dayState?.state==='active'?
+      dayState.offers.find(offer=>offer.barberId===barberRow.id && offer.serviceId===serviceRow.id):null;
+    if (specialDate && (!specialOffer || specialOffer.durationMinutes!==realDuration ||
+        !canOfferSpecialSlot(specialDate,specialOffer,cleanTime))) {
+      return NextResponse.json({error:'El servicio o la hora no está habilitado para esta jornada especial.'},{status:409});
+    }
+    const realPrice=specialOffer?.price ?? (Number(serviceRow.price) || 0);
+    // Nunca permitir que la regla semanal vuelva a rechazar la excepción
+    // explícita de las 23:00 ni que permita un servicio prohibido.
+    if (!specialDate) {
+      const timeError = validateBookingTime({
+        dateString: cleanDate,timeSlot: cleanTime,durationMinutes: realDuration,
+        schedule: resolvedHours(shopRow.schedule as BusinessSchedule,barberRow.working_schedule),
+      });
+      if (timeError) return NextResponse.json({error:timeError},{status:400});
+    }
 
     const { data: existingRows, error: aptErr } = await supabase
       .from('appointments')
@@ -268,11 +283,18 @@ export async function POST(request: Request) {
       status: 'confirmado',
     };
 
-    const { data: inserted, error: insertErr } = await supabase
-      .from('appointments')
-      .insert([insertPayload])
-      .select('id,code,created_at')
-      .single();
+    // El RPC valida precios, fechas, solapes y titularidad de servicio
+    // bajo una sola transacción. Nunca insertar fechas especiales por REST.
+    const { data: insertedRaw, error: insertErr } = specialDate
+      ? await supabase.rpc('create_special_booking_13cut',{
+          p_shop_id:SHOP_UUID,p_service_date:specialDate,p_service_id:serviceRow.id,
+          p_barber_id:barberRow.id,p_time_slot:cleanTime,p_client_name:cleanName,
+          p_client_phone:cleanPhone,p_client_email:cleanEmail,p_client_notes:cleanNotes,
+        }).single()
+      : await supabase.from('appointments').insert([insertPayload])
+          .select('id,code,created_at').single();
+
+    const inserted = insertedRaw as {id:string;code:string;created_at:string} | null;
 
     if (insertErr?.code === '23505' || insertErr?.code === '23P01') {
       // La restricción SQL es la última defensa contra reservas simultáneas.

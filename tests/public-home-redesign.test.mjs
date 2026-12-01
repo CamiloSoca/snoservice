@@ -88,5 +88,5 @@ test('ficha del barbero usa catálogo público y enlaza al flujo de reserva exis
   assert.doesNotMatch(profile, /src=\{banner\}/);
   assert.match(profile, /href="\/#info" onClick=\{onClose\}/);
   assert.match(booking, /searchParams\.get\('barbero'\)/);
-  assert.match(provider, /pathname\.startsWith\('\/agendar'\)/);
+  assert.match(provider, /if \(!pathname\.startsWith\('\/barbero'\)\) return/);
 });

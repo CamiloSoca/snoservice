@@ -26,7 +26,7 @@ test('Reservar entrega servicios y barberos en HTML desde cache servidor',()=>{
  assert.match(bookPage,/<BookingClient initialShop=\{initialShop\}/);
  assert.doesNotMatch(bookPage,/PublicShopGate/);
  assert.match(bookClient,/seedPublicShopData\(initialShop\)/);
- assert.match(bookClient,/getPublicBookedSlots\(true\)/);
+ assert.match(bookClient,/fetchPublicBookingAvailability\(\)/);
  assert.match(bookApi,/\.neq\('status', 'cancelado'\)/);
 });
 

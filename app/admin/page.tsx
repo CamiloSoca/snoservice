@@ -1000,7 +1000,7 @@ const handleAddBarber = async () => {
       const brbCharges = auditedManualCharges.filter((c) => c.barberId === barber.id);
       const brbTips = auditedTips.filter((t) => t.barberId === barber.id);
       const brbClassifiedCharges = brbCharges.filter((c) => Boolean(c.serviceNameSnapshot));
-      const brbFixedCount = auditedMonthlyUses.filter((use) => use.barber_id === barber.id).length
+      const brbFixedCount = auditedMonthlyUses.filter((use) => use.barber_id === barber.id && !use.special_appointment_id).length
         + auditedCourtesyUses.filter((use) => use.barber_id === barber.id).length;
       const workCount = brbApts.length + brbClassifiedCharges.length + brbFixedCount;
       const unclassifiedChargeCount = brbCharges.length - brbClassifiedCharges.length;
@@ -1028,7 +1028,7 @@ const handleAddBarber = async () => {
     // Los cobros no clasificados suman dinero, pero no representan
     // necesariamente un servicio realizado.
     const categorizedCharges = barberCharges.filter(c => Boolean(c.serviceNameSnapshot));
-    const barberMonthlyUses=filteredMonthlyUses.filter(use=>use.barber_id===barber.id);
+    const barberMonthlyUses=filteredMonthlyUses.filter(use=>use.barber_id===barber.id && !use.special_appointment_id);
     const monthlyUsesCount = barberMonthlyUses.length;
     const monthlyCommission=filteredMonthlyCommissions
       .filter(item=>item.barber_id===barber.id)
@@ -1251,6 +1251,13 @@ const handleAddBarber = async () => {
                 <Icon className="h-4 w-4"/>{label}</button>;
             })}
           </nav>
+          {(activeTab==='agenda'||activeTab==='turnos'||activeTab==='fijos') && (
+            <Link href="/admin/jornadas" prefetch={false}
+              className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[#997350]/40 bg-[#251c1a] px-4 py-3 text-xs font-semibold text-[#e0bd95] hover:border-[#bd996e]">
+              <span>Jornadas especiales · 23, 24, 30 y 31 de diciembre</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
           {(activeTab==='agenda'||activeTab==='turnos'||activeTab==='fijos') && <div role="group" aria-label="Modo de agenda" className="flex gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1">
             <button type="button" onClick={() => setActiveTab('agenda')} aria-pressed={activeTab==='agenda'} className={'min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold sm:flex-none '+(activeTab==='agenda'?'bg-emerald-400 text-zinc-950':'bg-zinc-800 text-zinc-200')}>Calendario</button>
             <button type="button" onClick={() => setActiveTab('turnos')} aria-pressed={activeTab==='turnos'} className={'min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold sm:flex-none '+(activeTab==='turnos'?'bg-emerald-400 text-zinc-950':'bg-zinc-800 text-zinc-200')}>Listado</button>
