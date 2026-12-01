@@ -395,7 +395,7 @@ function mapBarber(d: any): BarberItem {
 function mapAppointment(d: any): AppointmentItem {
   const srv = Array.isArray(d.services) ? d.services[0] : d.services;
   const brb = Array.isArray(d.barbers) ? d.barbers[0] : d.barbers;
-  const priceSnapshot = Number(d.final_price ?? d.price_snapshot ?? srv?.price ?? 0);
+  const priceSnapshot = Number(d.price_snapshot ?? srv?.price ?? 0);
   return {
     id: d.id, code: d.code || '',
     serviceId: d.service_id, serviceName: srv?.name || 'Servicio',
@@ -655,7 +655,7 @@ export async function getAdminDashboardSnapshot(): Promise<AdminDashboardSnapsho
     .map(use=>use.special_appointment_id).filter((id):id is string=>Boolean(id)));
   const appointments = (payload.appointments || []).map((row:any)=>
     mapAppointment(paidSpecialIds.has(row.id) && row.status==='completado'
-      ? {...row,final_price:0}:row));
+      ? {...row,price_snapshot:0}:row));
   const services = (payload.services || []).map(mapService);
   const barbers = (payload.barbers || []).map(mapBarber);
   const expenses: ExpenseItem[] = (payload.expenses || []).map((d: any) => ({
