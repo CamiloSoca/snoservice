@@ -42,3 +42,10 @@ test('admin y barberos piden método aun en sus listas antiguas',()=>{
     assert.match(panel,/method === 'efectivo' \? 'cash' : 'transfer'/);
   }
 });
+
+test('las dos lecturas de administración muestran el importe guardado aunque cambie el catálogo',()=>{
+  assert.match(store,/const priceSnapshot = Number\(d\.price_snapshot \?\? srv\?\.price \?\? 0\)/);
+  assert.match(store,/servicePrice: priceSnapshot,\s*priceSnapshot,/);
+  assert.match(store,/\(data \|\| \[\]\)\.map\(mapAppointment\)/);
+  assert.match(store,/\(payload\.appointments \|\| \[\]\)\.map\(mapAppointment\)/);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {appointmentTimeState, businessDayOptions, slotsOverlap, bookingIntervalsConflict, validateBookingTime} from '../lib/appointment-rules.ts';
+import {appointmentTimeState, businessDayOptions, slotsOverlap, bookingIntervalsConflict, resolveAppointmentServiceDate, validateBookingTime} from '../lib/appointment-rules.ts';
 
 const schedule = Object.fromEntries(
   ['domingo','lunes','martes','miercoles','jueves','viernes','sabado']
@@ -9,6 +9,37 @@ const schedule = Object.fromEntries(
 
 test('Montevideo decides the date even when the device is in another zone', () => {
   assert.equal(businessDayOptions(new Date('2026-10-22T01:30:00Z'), 1)[0].dateString, 'Mié 21 Oct');
+});
+
+test('service dates are unambiguous in the booking calendar and in legacy records', () => {
+  const createdAt = '2027-01-01T01:30:00Z';
+  const days = businessDayOptions(new Date(createdAt), 2);
+  assert.deepEqual(days.map(({serviceDate, dateString}) => [serviceDate, dateString]), [
+    ['2026-12-31', 'Jue 31 Dic'], ['2027-01-01', 'Vie 1 Ene'],
+  ]);
+  assert.equal(resolveAppointmentServiceDate('Jue 31 Dic', createdAt), '2026-12-31');
+  assert.equal(resolveAppointmentServiceDate('Vie 1 Ene', createdAt), '2027-01-01');
+  assert.equal(resolveAppointmentServiceDate('Jue 31 Dic', '2027-12-01T12:00:00Z'), null);
+  assert.equal(resolveAppointmentServiceDate('Vie 1 Ene', 'invalid'), null);
+});
+
+test('confirmed date-specific windows use the same duration and horizon rules as weekly hours', () => {
+  const now = new Date('2026-12-23T01:30:00Z');
+  const check = (serviceDate, closeTime, timeSlot, durationMinutes, isOpen = true) =>
+    validateBookingTime({serviceDate, hours: {isOpen, openTime: '07:00', closeTime},
+      timeSlot, durationMinutes, now});
+  for (const day of ['2026-12-23', '2026-12-30']) {
+    assert.equal(check(day, '23:59', '07:00', 60), null);
+    assert.equal(check(day, '23:59', '23:00', 59), null);
+    assert.match(check(day, '23:59', '23:00', 60), /horario/);
+  }
+  for (const day of ['2026-12-24', '2026-12-31']) {
+    assert.equal(check(day, '17:00', '16:00', 60), null);
+    assert.match(check(day, '17:00', '16:00', 61), /horario/);
+    assert.match(check(day, '17:00', '07:00', 60, false), /cerrado/);
+  }
+  assert.match(check('2027-12-23', '23:59', '07:00', 60), /30 días/);
+  assert.match(check('2026-12-22', '23:59', '22:00', 30), /pasó/);
 });
 
 test('a booking must be in the future, on an open day, and fit completely in business hours', () => {

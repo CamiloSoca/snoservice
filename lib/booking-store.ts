@@ -146,6 +146,7 @@ export interface ManualChargeItem {
 }
 
 export interface DayOption {
+  serviceDate?: string;
   dateString: string;
   dayName: string;
   dayNumber: string;
@@ -394,11 +395,12 @@ function mapBarber(d: any): BarberItem {
 function mapAppointment(d: any): AppointmentItem {
   const srv = Array.isArray(d.services) ? d.services[0] : d.services;
   const brb = Array.isArray(d.barbers) ? d.barbers[0] : d.barbers;
+  const priceSnapshot = Number(d.price_snapshot ?? srv?.price ?? 0);
   return {
     id: d.id, code: d.code || '',
     serviceId: d.service_id, serviceName: srv?.name || 'Servicio',
-    servicePrice: Number(srv?.price ?? d.price_snapshot ?? 0),
-    priceSnapshot: Number(d.price_snapshot ?? 0),
+    servicePrice: priceSnapshot,
+    priceSnapshot,
     durationMinutes: Number(d.duration_minutes ?? srv?.duration_minutes ?? 60),
     barberId: d.barber_id, barberName: brb?.name || 'Barbero',
     dateString: d.date_string, timeSlot: d.time_slot,

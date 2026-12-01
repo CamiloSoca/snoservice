@@ -3,11 +3,13 @@ const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const SCHEDULE_KEYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 
-export type BusinessSchedule = Record<string, {
+type BookingHours = {
   isOpen?: boolean;
   openTime?: string;
   closeTime?: string;
-}>;
+};
+
+export type BusinessSchedule = Record<string, BookingHours>;
 
 function businessParts(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -25,8 +27,11 @@ function dayNumber(date: Date): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
-function labelForDay(day: number): string {
-  const date = new Date(day * 86_400_000);
+function dateForDay(day: number): Date {
+  return new Date(day * 86_400_000);
+}
+
+function labelForDay(date: Date): string {
   return `${DAY_NAMES[date.getUTCDay()]} ${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()]}`;
 }
 
@@ -54,25 +59,30 @@ export function bookingIntervalsConflict(
 export function businessDayOptions(now = new Date(), count = 30) {
   const firstDay = dayNumber(now);
   return Array.from({length: count}, (_, offset) => {
-    const day = firstDay + offset;
-    const date = new Date(day * 86_400_000);
-    return {dateString: labelForDay(day), dayOfWeek: date.getUTCDay(),
+    const date = dateForDay(firstDay + offset);
+    return {serviceDate: date.toISOString().slice(0, 10), dateString: labelForDay(date), dayOfWeek: date.getUTCDay(),
       dayNumber: String(date.getUTCDate()), monthName: MONTH_NAMES[date.getUTCMonth()],
       dayName: DAY_NAMES[date.getUTCDay()]};
   });
 }
 
-export function validateBookingTime(input: {
-  dateString: string;
+type BookingTimeInput = {
   timeSlot: string;
   durationMinutes: number;
-  schedule: BusinessSchedule;
   now?: Date;
-}): string | null {
+} & (
+  {dateString: string; schedule: BusinessSchedule} |
+  {serviceDate: string; hours: BookingHours | null}
+);
+
+export function validateBookingTime(input: BookingTimeInput): string | null {
   const now = input.now ?? new Date();
-  const option = businessDayOptions(now).find(day => day.dateString === input.dateString);
+  const options = businessDayOptions(now);
+  const option = 'serviceDate' in input
+    ? options.find(day => day.serviceDate === input.serviceDate)
+    : options.find(day => day.dateString === input.dateString);
   if (!option) return 'Elegí una fecha disponible dentro de los próximos 30 días.';
-  const rule = input.schedule[SCHEDULE_KEYS[option.dayOfWeek]];
+  const rule = 'hours' in input ? input.hours : input.schedule[SCHEDULE_KEYS[option.dayOfWeek]];
   if (!rule || rule.isOpen !== true) return 'El local está cerrado ese día.';
   const start = minutes(input.timeSlot);
   const open = minutes(rule.openTime || '');
@@ -86,7 +96,7 @@ export function validateBookingTime(input: {
     return 'El horario no está disponible dentro del horario del local.';
   }
   const today = businessParts(now);
-  if (option.dateString === labelForDay(dayNumber(now)) &&
+  if (option.serviceDate === options[0]?.serviceDate &&
       start <= today.hour * 60 + today.minute) {
     return 'Ese horario ya comenzó o pasó.';
   }
@@ -96,23 +106,30 @@ export function validateBookingTime(input: {
 // date_string no guarda el año. Se resuelve desde created_at, cuando la
 // reserva sólo podía hacerse dentro de los siguientes 30 días. Ante datos
 // heredados ambiguos, se rechaza la transición para proteger el turno.
+export function resolveAppointmentServiceDate(dateString: string, createdAt: string): string | null {
+  const created = new Date(createdAt);
+  if (!Number.isFinite(created.getTime())) return null;
+  const firstDay = dayNumber(created);
+  for (let offset = 0; offset <= 30; offset++) {
+    const date = dateForDay(firstDay + offset);
+    if (labelForDay(date) === dateString) return date.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
 export function appointmentTimeState(input: {
   dateString: string;
   timeSlot: string;
   createdAt: string;
   now?: Date;
 }): 'future' | 'started' | 'invalid' {
-  const createdAt = new Date(input.createdAt);
   const now = input.now ?? new Date();
   const start = minutes(input.timeSlot);
-  if (!Number.isFinite(createdAt.getTime()) || start === null) return 'invalid';
-  const createdDay = dayNumber(createdAt);
-  const scheduledOffset = Array.from({length: 31}, (_, index) => index)
-    .find(offset => labelForDay(createdDay + offset) === input.dateString);
-  if (scheduledOffset === undefined) return 'invalid';
-  const scheduledDay = createdDay + scheduledOffset;
-  const currentDay = dayNumber(now);
-  if (scheduledDay !== currentDay) return scheduledDay > currentDay ? 'future' : 'started';
+  if (start === null) return 'invalid';
+  const serviceDate = resolveAppointmentServiceDate(input.dateString, input.createdAt);
+  if (!serviceDate) return 'invalid';
+  const today = dateForDay(dayNumber(now)).toISOString().slice(0, 10);
+  if (serviceDate !== today) return serviceDate > today ? 'future' : 'started';
   const current = businessParts(now);
   return start > current.hour * 60 + current.minute ? 'future' : 'started';
 }
