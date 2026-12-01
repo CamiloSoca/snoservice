@@ -62,6 +62,6 @@ BEGIN
  VALUES(v_row.id,p_shop_id,p_service_date,p_service_id,v_price,gen_random_uuid(),
  sha256(convert_to(p_shop_id::text||'|'||v_row.code||'|'||p_client_email,'UTF8')));
  RETURN QUERY SELECT v_row.id,v_row.code,v_row.created_at;
-END $function$
+END $function$;
 
 COMMIT;
