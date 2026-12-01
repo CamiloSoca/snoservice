@@ -51,7 +51,7 @@ export async function GET() {
       fastData.shop) {
       const [uses, fixedBookings, courtesy, external, commissions] = await Promise.all([
         supabase.from('fixed_monthly_uses')
-          .select('fixed_booking_id,period_id,occurrence_date,completed_at,commission_rate_snapshot,barber_earnings_snapshot')
+          .select('fixed_booking_id,period_id,occurrence_date,completed_at,special_appointment_id,commission_rate_snapshot,barber_earnings_snapshot')
           .eq('shop_id', SHOP_UUID),
         supabase.from('fixed_bookings').select('id,barber_id').eq('shop_id', SHOP_UUID),
         supabase.from('fixed_courtesy_uses')
@@ -142,7 +142,7 @@ export async function GET() {
         .order('opened_at', {ascending: false})
         .limit(1)),
       timed('monthlyUses',supabase.from('fixed_monthly_uses')
-        .select('fixed_booking_id,period_id,occurrence_date,completed_at,commission_rate_snapshot,barber_earnings_snapshot')
+        .select('fixed_booking_id,period_id,occurrence_date,completed_at,special_appointment_id,commission_rate_snapshot,barber_earnings_snapshot')
         .eq('shop_id',SHOP_UUID)),
       timed('fixedBookings',supabase.from('fixed_bookings').select('id,barber_id').eq('shop_id',SHOP_UUID)),
       timed('courtesy',supabase.from('fixed_courtesy_uses')
