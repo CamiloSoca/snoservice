@@ -47,6 +47,10 @@ export default function AppointmentDetailModal({
   const [error, setError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<OnSitePaymentMethod | null>(null);
   const [confirmedIdentity,setConfirmedIdentity]=useState(false);
+  const [planOptions,setPlanOptions]=useState<Array<{fixedBookingId:string;clientName:string;remaining:number}>>([]);
+  const [selectedPlan,setSelectedPlan]=useState('');
+  const [plansVisible,setPlansVisible]=useState(false);
+  const [plansBusy,setPlansBusy]=useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setMounted(true), []);
@@ -111,14 +115,34 @@ export default function AppointmentDetailModal({
     }
   }
 
+  async function loadMonthlyPlans() {
+    if(plansBusy)return;
+    setPlansBusy(true);setError('');
+    try {
+      const response=await fetch(
+        '/api/barber/special-monthly?appointmentId='+encodeURIComponent(appointment.id),
+        {cache:'no-store',credentials:'same-origin'},
+      );
+      const result=await response.json().catch(()=>null);
+      if(!response.ok||!Array.isArray(result?.plans)) {
+        throw new Error(result?.error||'No se pudieron consultar mensualidades.');
+      }
+      setPlanOptions(result.plans);
+      setSelectedPlan('');
+      setPlansVisible(true);
+    } catch(error) {
+      setError(error instanceof Error?error.message:'No se pudieron consultar los abonos.');
+    }finally{setPlansBusy(false);}
+  }
+
   async function redeemMonthlyCut() {
-    if(busy||!specialMonthlyEligible||!completeAllowed||!confirmedIdentity)return;
+    if(busy||!specialMonthlyEligible||!completeAllowed||!confirmedIdentity||!selectedPlan)return;
     setBusy(true);setError('');
     try {
       const response=await fetch('/api/barber/special-monthly',{
         method:'POST',credentials:'same-origin',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({appointmentId:appointment.id,verifiedInPerson:true}),
+        body:JSON.stringify({appointmentId:appointment.id,fixedBookingId:selectedPlan,verifiedInPerson:true}),
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok||!result?.ok){
@@ -223,17 +247,42 @@ export default function AppointmentDetailModal({
               <p className="mt-1 text-xs leading-relaxed text-zinc-300">
                 Si este cliente ya pagó su abono y el corte está incluido, podés descontar un cupo sin volver a cobrarle.
               </p>
-              <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-200">
-                <input type="checkbox" checked={confirmedIdentity}
-                  onChange={event=>{setConfirmedIdentity(event.target.checked);setError('');}}
-                  className="mt-0.5 accent-[#c99b6e]"/>
-                <span>Verifiqué presencialmente la identidad del titular y su mensualidad.</span>
-              </label>
-              <button type="button" disabled={busy||!confirmedIdentity}
-                onClick={()=>{void redeemMonthlyCut();}}
-                className="mt-3 min-h-11 w-full rounded-xl border border-[#b89366] bg-[#382c24] px-3 py-2 text-sm font-bold text-[#f4ddbd] hover:bg-[#453527] disabled:cursor-not-allowed disabled:opacity-35">
-                Usar 1 corte del abono
-              </button>
+              {!plansVisible ? (
+                <button type="button" disabled={plansBusy||busy}
+                  onClick={()=>{void loadMonthlyPlans();}}
+                  className="mt-3 min-h-11 w-full rounded-xl border border-[#b89366] px-3 py-2 text-sm font-semibold text-[#f4ddbd] disabled:opacity-40">
+                  {plansBusy?'Consultando mensualidades…':'Consultar abonos pagos de diciembre'}
+                </button>
+              ) : planOptions.length===0 ? (
+                <p className="mt-3 text-xs text-amber-200">
+                  No hay mensualidades pagadas y con cupos para este barbero y servicio.
+                </p>
+              ) : (
+                <>
+                  <label className="mt-3 block text-xs font-semibold text-zinc-200">Seleccioná el titular del abono
+                    <select value={selectedPlan} onChange={event=>{setSelectedPlan(event.target.value);setConfirmedIdentity(false);}}
+                      className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm text-zinc-100">
+                      <option value="">Elegir mensualidad pagada</option>
+                      {planOptions.map(option=>(
+                        <option key={option.fixedBookingId} value={option.fixedBookingId}>
+                          {option.clientName} · {option.remaining} cortes disponibles
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-200">
+                    <input type="checkbox" checked={confirmedIdentity} disabled={!selectedPlan}
+                      onChange={event=>{setConfirmedIdentity(event.target.checked);setError('');}}
+                      className="mt-0.5 accent-[#c99b6e]"/>
+                    <span>Verifiqué presencialmente que este cliente es el titular del abono seleccionado.</span>
+                  </label>
+                  <button type="button" disabled={busy||!confirmedIdentity||!selectedPlan}
+                    onClick={()=>{void redeemMonthlyCut();}}
+                    className="mt-3 min-h-11 w-full rounded-xl border border-[#b89366] bg-[#382c24] px-3 py-2 text-sm font-bold text-[#f4ddbd] hover:bg-[#453527] disabled:cursor-not-allowed disabled:opacity-35">
+                    Usar 1 corte de este abono
+                  </button>
+                </>
+              )}
               <p className="mt-2 text-[11px] text-zinc-400">El sistema validará el pago, el servicio contratado y los cupos restantes antes de confirmar.</p>
             </section>
           )}
