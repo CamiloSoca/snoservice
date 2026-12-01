@@ -10,6 +10,7 @@ import RetailProductPhoto from '@/components/RetailProductPhoto';
 import type {PublicRetailProduct} from '@/lib/server-public-retail';
 import {seedPublicShopData} from '@/lib/public-shop-data';
 import ShopInfoCards from '@/components/ShopInfoCards';
+import DecemberAccent from '@/components/DecemberAccent';
 import {
   MapPin,
   Sun,
@@ -229,6 +230,8 @@ export default function HomeClient({initialShop,featuredRetail}: {
             </div>
           </div>
         </section>
+
+        <section className="mx-auto max-w-5xl px-4 pt-3"><DecemberAccent/></section>
 
         <Suspense fallback={<section aria-label="Ceras disponibles" className="mx-auto max-w-5xl px-4 pt-5">
           <div className="h-28 animate-pulse rounded-[24px] border border-emerald-500/10 bg-[#141917]" aria-hidden="true"/>
