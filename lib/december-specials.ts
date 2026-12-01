@@ -52,7 +52,7 @@ export function specialDateForLabel(dateString: string, now: Date = new Date()):
   return null;
 }
 function minute(value: string): number | null {
-  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value)) return null;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
   return +value.slice(0,2)*60 + +value.slice(3);
 }
 export function specialPrice(serviceId: string, date: SpecialDate, habitualPrice: number): number | null {
