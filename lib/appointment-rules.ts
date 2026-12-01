@@ -20,8 +20,7 @@ function businessParts(date: Date) {
     hour: value('hour'), minute: value('minute')};
 }
 
-function dayNumber(date: Date): number {
-  const {year, month, day} = businessParts(date);
+function dayNumber({year, month, day}: ReturnType<typeof businessParts>): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
@@ -39,7 +38,8 @@ export function slotsOverlap(firstTime: string, firstDuration: number,
   secondTime: string, secondDuration: number): boolean {
   const first = minutes(firstTime);
   const second = minutes(secondTime);
-  if (first === null || second === null || firstDuration <= 0 || secondDuration <= 0) return true;
+  if (first === null || second === null || !Number.isFinite(firstDuration) ||
+      !Number.isFinite(secondDuration) || firstDuration <= 0 || secondDuration <= 0) return true;
   return first < second + secondDuration && second < first + firstDuration;
 }
 
@@ -52,11 +52,14 @@ export function bookingIntervalsConflict(
 }
 
 export function businessDayOptions(now = new Date(), count = 30) {
-  const firstDay = dayNumber(now);
+  const current = businessParts(now);
+  const firstDay = dayNumber(current);
   return Array.from({length: count}, (_, offset) => {
     const day = firstDay + offset;
     const date = new Date(day * 86_400_000);
-    return {dateString: labelForDay(day), dayOfWeek: date.getUTCDay(),
+    return {dateString: labelForDay(day), dateKey: date.toISOString().slice(0, 10), dayOfWeek: date.getUTCDay(),
+      scheduleKey: SCHEDULE_KEYS[date.getUTCDay()],
+      elapsedMinutes: offset === 0 ? current.hour * 60 + current.minute : undefined,
       dayNumber: String(date.getUTCDate()), monthName: MONTH_NAMES[date.getUTCMonth()],
       dayName: DAY_NAMES[date.getUTCDay()]};
   });
@@ -72,12 +75,18 @@ export function validateBookingTime(input: {
   const now = input.now ?? new Date();
   const option = businessDayOptions(now).find(day => day.dateString === input.dateString);
   if (!option) return 'Elegí una fecha disponible dentro de los próximos 30 días.';
-  const rule = input.schedule[SCHEDULE_KEYS[option.dayOfWeek]];
+  return validateBookingSlot(input.schedule[option.scheduleKey], input.timeSlot,
+    input.durationMinutes, option.elapsedMinutes);
+}
+
+export function validateBookingSlot(
+  rule: BusinessSchedule[string] | undefined, timeSlot: string, duration: number,
+  elapsedMinutes?: number,
+): string | null {
   if (!rule || rule.isOpen !== true) return 'El local está cerrado ese día.';
-  const start = minutes(input.timeSlot);
+  const start = minutes(timeSlot);
   const open = minutes(rule.openTime || '');
   const close = minutes(rule.closeTime || '');
-  const duration = input.durationMinutes;
   if (start === null || open === null || close === null || start % 60 !== 0 ||
       !Number.isInteger(duration) || duration < 15 || duration > 720 ||
       start < open || start >= close ||
@@ -85,9 +94,7 @@ export function validateBookingTime(input: {
       start + duration > close) {
     return 'El horario no está disponible dentro del horario del local.';
   }
-  const today = businessParts(now);
-  if (option.dateString === labelForDay(dayNumber(now)) &&
-      start <= today.hour * 60 + today.minute) {
+  if (elapsedMinutes !== undefined && start <= elapsedMinutes) {
     return 'Ese horario ya comenzó o pasó.';
   }
   return null;
@@ -106,13 +113,13 @@ export function appointmentTimeState(input: {
   const now = input.now ?? new Date();
   const start = minutes(input.timeSlot);
   if (!Number.isFinite(createdAt.getTime()) || start === null) return 'invalid';
-  const createdDay = dayNumber(createdAt);
+  const createdDay = dayNumber(businessParts(createdAt));
   const scheduledOffset = Array.from({length: 31}, (_, index) => index)
     .find(offset => labelForDay(createdDay + offset) === input.dateString);
   if (scheduledOffset === undefined) return 'invalid';
   const scheduledDay = createdDay + scheduledOffset;
-  const currentDay = dayNumber(now);
-  if (scheduledDay !== currentDay) return scheduledDay > currentDay ? 'future' : 'started';
   const current = businessParts(now);
+  const currentDay = dayNumber(current);
+  if (scheduledDay !== currentDay) return scheduledDay > currentDay ? 'future' : 'started';
   return start > current.hour * 60 + current.minute ? 'future' : 'started';
 }
