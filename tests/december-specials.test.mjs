@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allSpecialDates, isSpecialDate, specialDateForLabel, specialPrice,
   canOfferSpecialSlot, CUT_SERVICE_ID, CUT_BEARD_SERVICE_ID, THIRTEEN_CUT_ID,
-  pendingSpecialDays} from '../lib/december-specials.ts';
+  pendingSpecialDays, specialSlotsForOffer} from '../lib/december-specials.ts';
 
 test('only the 4 approved 2026 dates at 13 CUT are special', () => {
   assert.deepEqual(allSpecialDates(), ['2026-12-23','2026-12-24','2026-12-30','2026-12-31']);
@@ -50,4 +50,26 @@ test('the activation default is fail-closed for all special dates', () => {
     assert.equal(value.state,'pending');
     assert.deepEqual(value.offers,[]);
   }
+});
+
+test('UI slots include 23:00 for cuts on 23/30 and end at 16:00 on 24/31',()=>{
+  const cut={barberId:'barber',serviceId:CUT_SERVICE_ID,
+    opensAt:'07:00',closesAt:'23:59',durationMinutes:60,price:500};
+  for(const day of ['2026-12-23','2026-12-30']){
+    const {morning,afternoon}=specialSlotsForOffer(day,cut);
+    assert.equal(morning[0],'07:00');
+    assert.equal(afternoon.at(-1),'23:00');
+    assert.ok(afternoon.includes('22:00'));
+    assert.equal(specialSlotsForOffer(day,{...cut,serviceId:CUT_BEARD_SERVICE_ID,price:600}).afternoon.at(-1),'23:00');
+    assert.equal(specialSlotsForOffer(day,{...cut,serviceId:'mechas',durationMinutes:120,price:1500}).afternoon.at(-1),'21:00');
+  }
+  for(const day of ['2026-12-24','2026-12-31']){
+    const midday={...cut,closesAt:'17:00'};
+    const {morning,afternoon}=specialSlotsForOffer(day,midday);
+    assert.equal(morning[0],'07:00');
+    assert.equal(afternoon.at(-1),'16:00');
+    assert.equal(afternoon.includes('17:00'),false);
+    assert.deepEqual(specialSlotsForOffer(day,{...midday,serviceId:'mechas',durationMinutes:120}).afternoon,[]);
+  }
+  assert.deepEqual(specialSlotsForOffer('2026-12-23',null),{morning:[],afternoon:[]});
 });
