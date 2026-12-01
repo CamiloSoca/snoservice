@@ -17,13 +17,17 @@ import {CUT_SERVICE_ID,CUT_BEARD_SERVICE_ID} from '../lib/december-specials.ts';
 const paid={id:'period-december',periodMonth:'2026-12-01',
   paidAt:'2026-12-01T15:00:00Z',includedCuts:4};
 const base={serviceDate:'2026-12-23',serviceId:CUT_SERVICE_ID,period:paid,
+  coveredServiceIds:[CUT_SERVICE_ID],
   completedRegularUses:[],specialClaims:[]};
 const left=changes=>remainingPaidMonthlyCuts({...base,...changes});
 
 test('monthly period paid at the beginning of December covers a special cut later',()=>{
   assert.equal(left({}),4);
   assert.equal(left({serviceDate:'2026-12-24'}),4);
-  assert.equal(left({serviceDate:'2026-12-30',serviceId:CUT_BEARD_SERVICE_ID}),4);
+  // La barba solo se incluye si el plan pagado expresamente la cubre.
+  assert.equal(left({serviceDate:'2026-12-30',serviceId:CUT_BEARD_SERVICE_ID}),0);
+  assert.equal(left({serviceDate:'2026-12-30',serviceId:CUT_BEARD_SERVICE_ID,
+    coveredServiceIds:[CUT_SERVICE_ID,CUT_BEARD_SERVICE_ID]}),4);
   assert.equal(left({serviceDate:'2026-12-31'}),4);
 });
 test('one regular used cut and one booked special cut reduce the same December quota',()=>{
