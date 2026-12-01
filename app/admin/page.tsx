@@ -1000,7 +1000,7 @@ const handleAddBarber = async () => {
       const brbCharges = auditedManualCharges.filter((c) => c.barberId === barber.id);
       const brbTips = auditedTips.filter((t) => t.barberId === barber.id);
       const brbClassifiedCharges = brbCharges.filter((c) => Boolean(c.serviceNameSnapshot));
-      const brbFixedCount = auditedMonthlyUses.filter((use) => use.barber_id === barber.id).length
+      const brbFixedCount = auditedMonthlyUses.filter((use) => use.barber_id === barber.id && !use.special_appointment_id).length
         + auditedCourtesyUses.filter((use) => use.barber_id === barber.id).length;
       const workCount = brbApts.length + brbClassifiedCharges.length + brbFixedCount;
       const unclassifiedChargeCount = brbCharges.length - brbClassifiedCharges.length;
@@ -1028,7 +1028,7 @@ const handleAddBarber = async () => {
     // Los cobros no clasificados suman dinero, pero no representan
     // necesariamente un servicio realizado.
     const categorizedCharges = barberCharges.filter(c => Boolean(c.serviceNameSnapshot));
-    const barberMonthlyUses=filteredMonthlyUses.filter(use=>use.barber_id===barber.id);
+    const barberMonthlyUses=filteredMonthlyUses.filter(use=>use.barber_id===barber.id && !use.special_appointment_id);
     const monthlyUsesCount = barberMonthlyUses.length;
     const monthlyCommission=filteredMonthlyCommissions
       .filter(item=>item.barber_id===barber.id)
