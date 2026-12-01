@@ -66,7 +66,7 @@ test('the 23rd and 30th offer all four verified barbers and exact date prices', 
       .includes('23:00'));
     assert.equal(price({dateKey, timeSlot: '23:00',
       appointments: [{
-        barberId: 'a',dateString: 'Mié 23 Dic',timeSlot: '23:30',
+        barberId: 'a',dateString: dateKey.endsWith('-23') ? 'Mié 23 Dic' : 'Mié 30 Dic',timeSlot: '23:30',
         durationMinutes: 30,createdAt: '2026-12-01T12:00:00Z',status: 'confirmado',
       }],
     }), undefined);
