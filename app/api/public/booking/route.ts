@@ -17,7 +17,7 @@ import {suggestEmailCorrection} from '@/lib/email-validation';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {businessDayOptions} from '@/lib/appointment-rules';
 import {readPublishedSpecialDays} from '@/lib/special-booking-server';
-import {specialDateForLabel} from '@/lib/december-specials';
+import {specialDateForLabel, canOfferSpecialSlot} from '@/lib/december-specials';
 
 // Los turnos se guardan como "Mié 21 Oct" (sin año), el mismo formato
 // generado por buildRealOpenDays. La agenda publica muestra los siguientes
@@ -138,13 +138,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Fecha u horario inválido.' }, { status: 400 });
     }
 
-    // Nunca dejar que una jornada excepcional use el INSERT semanal. Hasta
-    // instalar el escritor transaccional especial, se cierra sin tocar datos.
-    if (specialDateForLabel(cleanDate)) {
-      return NextResponse.json({error:'La reserva de esta jornada especial todavía no está habilitada.'},
-        {status:503});
-    }
-
+    const specialDate=specialDateForLabel(cleanDate);
     const supabase = getSupabaseServer();
 
     const [{ data: serviceRow, error: srvErr }, { data: barberRow, error: brbErr },
@@ -193,15 +187,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const realPrice = Number(serviceRow.price) || 0;
     const realDuration = Number(serviceRow.duration_minutes) || 60;
-    const timeError = validateBookingTime({
-      dateString: cleanDate,
-      timeSlot: cleanTime,
-      durationMinutes: realDuration,
-      schedule: resolvedHours(shopRow.schedule as BusinessSchedule,barberRow.working_schedule),
-    });
-    if (timeError) return NextResponse.json({error: timeError}, {status: 400});
+    const specialDays=specialDate?await readPublishedSpecialDays():null;
+    const dayState=specialDate?specialDays?.[specialDate]:null;
+    const specialOffer=dayState?.state==='active'?
+      dayState.offers.find(offer=>offer.barberId===barberRow.id && offer.serviceId===serviceRow.id):null;
+    if (specialDate && (!specialOffer || specialOffer.durationMinutes!==realDuration ||
+        !canOfferSpecialSlot(specialDate,specialOffer,cleanTime))) {
+      return NextResponse.json({error:'El servicio o la hora no está habilitado para esta jornada especial.'},{status:409});
+    }
+    const realPrice=specialOffer?.price??Number(serviceRow.price)??0;
+    // Nunca permitir que la regla semanal vuelva a rechazar la excepción
+    // explícita de las 23:00 ni que permita un servicio prohibido.
+    if (!specialDate) {
+      const timeError = validateBookingTime({
+        dateString: cleanDate,timeSlot: cleanTime,durationMinutes: realDuration,
+        schedule: resolvedHours(shopRow.schedule as BusinessSchedule,barberRow.working_schedule),
+      });
+      if (timeError) return NextResponse.json({error:timeError},{status:400});
+    }
 
     const { data: existingRows, error: aptErr } = await supabase
       .from('appointments')
@@ -279,11 +283,16 @@ export async function POST(request: Request) {
       status: 'confirmado',
     };
 
-    const { data: inserted, error: insertErr } = await supabase
-      .from('appointments')
-      .insert([insertPayload])
-      .select('id,code,created_at')
-      .single();
+    // El RPC valida precios, fechas, solapes y titularidad de servicio
+    // bajo una sola transacción. Nunca insertar fechas especiales por REST.
+    const { data: inserted, error: insertErr } = specialDate
+      ? await supabase.rpc('create_special_booking_13cut',{
+          p_shop_id:SHOP_UUID,p_service_date:specialDate,p_service_id:serviceRow.id,
+          p_barber_id:barberRow.id,p_time_slot:cleanTime,p_client_name:cleanName,
+          p_client_phone:cleanPhone,p_client_email:cleanEmail,p_client_notes:cleanNotes,
+        }).single()
+      : await supabase.from('appointments').insert([insertPayload])
+          .select('id,code,created_at').single();
 
     if (insertErr?.code === '23505' || insertErr?.code === '23P01') {
       // La restricción SQL es la última defensa contra reservas simultáneas.
