@@ -62,7 +62,7 @@ export async function GET() {
           .select('id,name,active,commission_rate,is_owner')
           .eq('shop_id', SHOP_UUID).eq('id', session.sub).maybeSingle()),
         timed('appointments', db.from('appointments')
-          .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,client_name,client_phone,client_email,client_notes,price_snapshot,status,created_at,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
+          .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,client_name,client_phone,client_email,client_notes,price_snapshot,final_price,status,created_at,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
           .eq('shop_id', SHOP_UUID).eq('barber_id', session.sub)
           .order('created_at', {ascending: false})),
         timed('tips', db.from('tips')
@@ -118,7 +118,7 @@ export async function GET() {
       }
       if (fixedIds.data?.length) {
         const uses = await db.from('fixed_monthly_uses')
-          .select('fixed_booking_id,period_id,occurrence_date,completed_at,commission_rate_snapshot,barber_earnings_snapshot')
+          .select('fixed_booking_id,period_id,occurrence_date,completed_at,special_appointment_id,commission_rate_snapshot,barber_earnings_snapshot')
           .eq('shop_id',SHOP_UUID)
           .in('fixed_booking_id',fixedIds.data.map((row)=>row.id));
         if (uses.error) {
@@ -148,8 +148,8 @@ export async function GET() {
       code: apt.code || '',
       serviceId: apt.service_id,
       serviceName: (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.name || 'Servicio',
-      servicePrice: Number(apt.price_snapshot ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.price ?? 0),
-      priceSnapshot: Number(apt.price_snapshot ?? 0),
+      servicePrice: Number(apt.final_price ?? apt.price_snapshot ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.price ?? 0),
+      priceSnapshot: Number(apt.final_price ?? apt.price_snapshot ?? 0),
       durationMinutes: Number(apt.duration_minutes ?? (Array.isArray(apt.services) ? apt.services[0] : apt.services)?.duration_minutes ?? 60),
       barberId: apt.barber_id,
       barberName: (Array.isArray(apt.barbers) ? apt.barbers[0] : apt.barbers)?.name || activeBarber.name,
