@@ -143,7 +143,11 @@ export async function GET() {
       .eq('shop_id',SHOP_UUID).eq('barber_id',session.sub);
     if(courtesyResult.error)return NextResponse.json({error:'No se pudieron cargar los servicios de cortesía.'},{status:503,headers});
 
-    const appointmentsMapped = (appointments.data || []).map((apt: any) => ({
+    const paidSpecialIds=new Set(fixedMonthlyUses.map(use=>use.special_appointment_id).filter(Boolean));
+    const appointmentsMapped = (appointments.data || []).map((row: any) => {
+      const apt=paidSpecialIds.has(row.id) && row.status==='completado'
+        ? {...row,final_price:0}:row;
+      return ({
       id: apt.id,
       code: apt.code || '',
       serviceId: apt.service_id,
@@ -166,7 +170,7 @@ export async function GET() {
       barberEarningsSnapshot: apt.barber_earnings_snapshot == null ? null : Number(apt.barber_earnings_snapshot),
       businessEarningsSnapshot: apt.business_earnings_snapshot == null ? null : Number(apt.business_earnings_snapshot),
       completedCashRegisterId: apt.completed_cash_register_id ?? null,
-    }));
+    });});
 
     const mapEntry = (item: {
       id: string;
