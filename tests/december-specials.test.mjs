@@ -22,13 +22,18 @@ test('special prices use actual catalog UUIDs and preserve color prices', () => 
   assert.equal(specialPrice('color','2026-12-24',2500),null);
   assert.equal(specialPrice('color','2026-12-31',2500),null);
 });
-test('23:00 does NOT accept a 60-minute cut when closing at 23:59', () => {
+test('23:00 allows only the special 60-minute cut or cut-and-beard, ending at midnight', () => {
   const base={barberId:'a',serviceId:CUT_SERVICE_ID,opensAt:'07:00',closesAt:'23:59',
     durationMinutes:60,price:500};
-  assert.equal(canOfferSpecialSlot('2026-12-23',base,'23:00'),false);
+  assert.equal(canOfferSpecialSlot('2026-12-23',base,'23:00'),true);
+  assert.equal(canOfferSpecialSlot('2026-12-30',{...base,serviceId:CUT_BEARD_SERVICE_ID,price:600},'23:00'),true);
+  assert.equal(canOfferSpecialSlot('2026-12-23',{...base,serviceId:'mechas'},'23:00'),false);
+  assert.equal(canOfferSpecialSlot('2026-12-30',{...base,closesAt:'23:30'},'23:00'),false);
+  assert.equal(canOfferSpecialSlot('2026-12-30',{...base,opensAt:'23:30'},'23:00'),false);
   assert.equal(canOfferSpecialSlot('2026-12-23',base,'22:00'),true);
   assert.equal(canOfferSpecialSlot('2026-12-30',{...base,durationMinutes:59},'23:00'),true);
   assert.equal(canOfferSpecialSlot('2026-12-23',{...base,durationMinutes:61},'23:00'),false);
+  assert.equal(canOfferSpecialSlot('2026-12-23',{...base,durationMinutes:120},'22:00'),false);
   assert.equal(canOfferSpecialSlot('2026-12-23',{...base,closesAt:'23:00'},'22:00'),true);
 });
 test('24 and 31 need individually approved windows and prohibit color', () => {
