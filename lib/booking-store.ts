@@ -649,7 +649,13 @@ export async function getAdminDashboardSnapshot(): Promise<AdminDashboardSnapsho
     clearTimeout(timeout);
   }
 
-  const appointments = (payload.appointments || []).map(mapAppointment);
+  // Un corte especial cubierto forma parte del abono pagado. Conservar
+  // price_snapshot original en PostgreSQL pero mostrar ingreso efectivo $0.
+  const paidSpecialIds = new Set<string>(((payload.fixedMonthlyUses || []) as FixedMonthlyUseItem[])
+    .map(use=>use.special_appointment_id).filter((id):id is string=>Boolean(id)));
+  const appointments = (payload.appointments || []).map((row:any)=>
+    mapAppointment(paidSpecialIds.has(row.id) && row.status==='completado'
+      ? {...row,final_price:0}:row));
   const services = (payload.services || []).map(mapService);
   const barbers = (payload.barbers || []).map(mapBarber);
   const expenses: ExpenseItem[] = (payload.expenses || []).map((d: any) => ({
