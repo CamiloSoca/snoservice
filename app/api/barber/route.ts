@@ -110,8 +110,8 @@ export async function GET(request: Request) {
   const appointments = (data || []).map((apt: any) => ({
     id: apt.id, code: apt.code || '',
     serviceId: apt.service_id, serviceName: apt.services?.name || 'Servicio',
-    servicePrice: Number(apt.final_price ?? apt.price_snapshot ?? apt.services?.price ?? 0),
-    priceSnapshot: Number(apt.final_price ?? apt.price_snapshot ?? 0),
+    servicePrice: Number(apt.price_snapshot ?? apt.services?.price ?? 0),
+    priceSnapshot: Number(apt.price_snapshot ?? 0),
     durationMinutes: Number(apt.duration_minutes ?? apt.services?.duration_minutes ?? 60),
     barberId: apt.barber_id, barberName: apt.barbers?.name || '',
     dateString: apt.date_string, timeSlot: apt.time_slot,
