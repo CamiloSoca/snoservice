@@ -285,7 +285,7 @@ export async function POST(request: Request) {
 
     // El RPC valida precios, fechas, solapes y titularidad de servicio
     // bajo una sola transacción. Nunca insertar fechas especiales por REST.
-    const { data: inserted, error: insertErr } = specialDate
+    const { data: insertedRaw, error: insertErr } = specialDate
       ? await supabase.rpc('create_special_booking_13cut',{
           p_shop_id:SHOP_UUID,p_service_date:specialDate,p_service_id:serviceRow.id,
           p_barber_id:barberRow.id,p_time_slot:cleanTime,p_client_name:cleanName,
@@ -293,6 +293,8 @@ export async function POST(request: Request) {
         }).single()
       : await supabase.from('appointments').insert([insertPayload])
           .select('id,code,created_at').single();
+
+    const inserted = insertedRaw as {id:string;code:string;created_at:string} | null;
 
     if (insertErr?.code === '23505' || insertErr?.code === '23P01') {
       // La restricción SQL es la última defensa contra reservas simultáneas.
