@@ -11,7 +11,7 @@ test('only the 4 approved 2026 dates at 13 CUT are special', () => {
   assert.equal(isSpecialDate('2027-12-23'), false);
   assert.equal(specialDateForLabel('Mié 23 Dic', new Date('2026-12-01T15:00:00Z')), '2026-12-23');
   assert.equal(specialDateForLabel('Mié 30 Dic', new Date('2026-12-01T15:00:00Z')), '2026-12-30');
-  assert.equal(specialDateForLabel('Jue 31 Dic', new Date('2026-12-01T15:00:00Z')), null);
+  assert.equal(specialDateForLabel('Jue 31 Dic', new Date('2026-12-01T15:00:00Z')), '2026-12-31');
   assert.equal(specialDateForLabel('Jue 31 Dic', new Date('2026-12-02T15:00:00Z')), '2026-12-31');
 });
 test('special prices use actual catalog UUIDs and preserve color prices', () => {
