@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.validate_appointment_booking()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public'
-AS $function$;
+AS $function$
 DECLARE
   v_phone text;
   v_service public.services%ROWTYPE;
@@ -119,7 +119,7 @@ CREATE OR REPLACE FUNCTION public.guard_weekly_bookings()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public'
-AS $function$;
+AS $function$
 DECLARE
  d date; k text;
  shop_schedule jsonb; own jsonb; shop_rule jsonb; worker_rule jsonb;
@@ -167,7 +167,7 @@ CREATE OR REPLACE FUNCTION public.snapshot_completed_appointment_finances()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public'
-AS $function$;
+AS $function$
 DECLARE
   v_owner boolean;
   v_rate numeric;
