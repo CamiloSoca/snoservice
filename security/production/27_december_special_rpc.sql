@@ -149,4 +149,64 @@ END $special_monthly$;
 REVOKE ALL ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid)
  FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid) TO service_role;
+CREATE FUNCTION public.configure_special_day_13cut(
+ p_shop_id uuid,p_service_date date,p_windows jsonb,p_publish boolean)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY INVOKER SET search_path TO pg_catalog,public
+AS $configure_special$
+DECLARE v_item jsonb;v_id uuid;v_open time;v_close time;v_count integer;
+BEGIN
+ IF p_shop_id IS DISTINCT FROM '11111111-1111-1111-1111-111111111113'::uuid OR
+   p_service_date NOT IN ('2026-12-24'::date,'2026-12-31'::date) OR
+   p_windows IS NULL OR jsonb_typeof(p_windows)<>'array' OR
+   jsonb_array_length(p_windows)>4 OR p_publish IS NULL THEN
+   RAISE EXCEPTION 'Configuración de jornada inválida' USING ERRCODE='23514';
+ END IF;
+ PERFORM 1 FROM public.special_booking_days
+   WHERE shop_id=p_shop_id AND service_date=p_service_date FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Jornada especial inexistente' USING ERRCODE='23514'; END IF;
+ -- Los cambios de horario de una fecha ya reservada requieren atención manual.
+ IF EXISTS(SELECT 1 FROM public.appointments a WHERE a.shop_id=p_shop_id AND
+   a.date_string=public.booking_display_label(p_service_date)
+   AND a.status IS DISTINCT FROM 'cancelado') THEN
+   RAISE EXCEPTION 'Hay reservas activas; no modificar esta jornada' USING ERRCODE='23514';
+ END IF;
+ DELETE FROM public.special_booking_barbers
+   WHERE shop_id=p_shop_id AND service_date=p_service_date;
+ FOR v_item IN SELECT value FROM jsonb_array_elements(p_windows) LOOP
+   IF v_item->>'barberId' IS NULL OR v_item->>'opensAt' !~
+     '^([01][0-9]|2[0-3]):[0-5][0-9]
+ OR v_item->>'closesAt' !~
+     '^([01][0-9]|2[0-3]):[0-5][0-9]
+ THEN
+     RAISE EXCEPTION 'Profesional u horario inválido' USING ERRCODE='23514';
+   END IF;
+   v_id:=(v_item->>'barberId')::uuid;
+   v_open:=(v_item->>'opensAt')::time;
+   v_close:=(v_item->>'closesAt')::time;
+   IF v_open<'07:00'::time OR v_close>'17:00'::time OR
+      extract(epoch FROM v_close)-extract(epoch FROM v_open)<3600 OR
+      NOT EXISTS(SELECT 1 FROM public.barbers b WHERE b.shop_id=p_shop_id
+          AND b.id=v_id AND b.active IS TRUE) THEN
+      RAISE EXCEPTION 'Horario o profesional no autorizado' USING ERRCODE='23514';
+   END IF;
+   INSERT INTO public.special_booking_barbers
+    (shop_id,service_date,barber_id,opens_at,closes_at)
+    VALUES(p_shop_id,p_service_date,v_id,v_open,v_close);
+ END LOOP;
+ SELECT count(*) INTO v_count FROM public.special_booking_barbers
+   WHERE shop_id=p_shop_id AND service_date=p_service_date;
+ IF p_publish AND v_count<1 THEN
+   RAISE EXCEPTION 'Configurá al menos un profesional para publicar' USING ERRCODE='23514';
+ END IF;
+ UPDATE public.special_booking_days SET
+   published_at=CASE WHEN p_publish THEN clock_timestamp() ELSE NULL END
+   WHERE shop_id=p_shop_id AND service_date=p_service_date;
+ RETURN true;
+END $configure_special$;
+REVOKE ALL ON FUNCTION public.configure_special_day_13cut(uuid,date,jsonb,boolean)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.configure_special_day_13cut(uuid,date,jsonb,boolean)
+ TO service_role;
+
 COMMIT;
