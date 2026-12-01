@@ -39,7 +39,7 @@ import {resolvedHours} from '@/lib/weekly-hours';
 import {suggestEmailCorrection} from '@/lib/email-validation';
 import DecemberAccent from '@/components/DecemberAccent';
 import {fetchPublicBookingAvailability} from '@/lib/public-booking-availability';
-import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, type SpecialDayAvailability} from '@/lib/december-specials';
+import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, specialSlotsForOffer, isSpecialDate, type SpecialDayAvailability} from '@/lib/december-specials';
 
 const BOOKING_COOLDOWN_MS = 60 * 1000;
 const BOOKING_STORAGE_KEY = '13cut_last_booking_ts';
@@ -87,6 +87,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const barberoParam = searchParams.get('barbero');
+  const specialDateParam=searchParams.get('fecha');
 
   const [activeTab, setActiveTab] = useState<'reservar' | 'cancelar'>('reservar');
   const [step, setStep] = useState<number>(1);
@@ -115,9 +116,21 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [selectedBarber, setSelectedBarber] = useState<BarberItem | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    buildRealOpenDays(30, initialShop.shopConfig.schedule)[0]?.dateString || ''
+    days.find(day=>day.serviceDate===specialDateParam)?.dateString ||
+    days[0]?.dateString || ''
   );
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+
+  // Los accesos a jornadas desde la portada seleccionan el día real al entrar.
+  // La selección manual posterior no se sobrescribe mientras el enlace no cambie.
+  useEffect(()=>{
+    if (!specialDateParam || !isSpecialDate(specialDateParam)) return;
+    const requested=days.find(day=>day.serviceDate===specialDateParam);
+    if (requested) {
+      setSelectedDate(requested.dateString);
+      setSelectedTime(null);
+    }
+  },[specialDateParam,days]);
 
   // Si cambia un precio, un profesional o los dias de atencion mientras
   // esta abierta la agenda, reconciliar las selecciones sin mostrar objetos viejos.
@@ -234,17 +247,23 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
     closeTime: '19:00',
   };
   const shopClosedOnSelectedDay = shopConfig.schedule[currentDayKey]?.isOpen !== true;
-  const closedDayMessage = specialDate ? 'Esta jornada especial todavía no está habilitada para reservar.' : shopClosedOnSelectedDay
-    ? 'La barbería está cerrada este día. Elegí otra fecha.'
-    : `${selectedBarber?.name || 'El barbero'} no atiende este día. Elegí otra fecha.`;
+  const closedDayMessage = specialDate
+    ? specialStatus?.state !== 'active'
+      ? 'Esta jornada especial todavía no está habilitada para reservar.'
+      : !selectedOffer && (specialDate==='2026-12-24'||specialDate==='2026-12-31')
+        ? 'El 24 y el 31 solo se reserva corte o corte y barba.'
+        : 'Este servicio no está disponible con el profesional elegido en esa fecha.'
+    : shopClosedOnSelectedDay
+      ? 'La barbería está cerrada este día. Elegí otra fecha.'
+      : `${selectedBarber?.name || 'El barbero'} no atiende este día. Elegí otra fecha.`;
 
-  const daySchedule=specialDate ? {...effectiveSchedule,[currentDayKey]:specialHours} : effectiveSchedule;
-  const { morning: morningSlots, afternoon: afternoonSlots } = getSlotsForDayOfWeek(
-    activeDayObj?.dayOfWeek ?? 2,
-    60,
-    daySchedule
-  );
+  // Los horarios especiales NO dependen del calendario semanal: salen de las
+  // ventanas y las duraciones aprobadas por el servidor, incluyendo 23:00.
+  const {morning: morningSlots, afternoon: afternoonSlots}= specialDate
+    ? specialSlotsForOffer(specialDate,selectedOffer??null)
+    : getSlotsForDayOfWeek(activeDayObj?.dayOfWeek ?? 2,60,effectiveSchedule);
   const displayedSelectedPrice=selectedOffer?.price??selectedService?.price??0;
+  const specialDaysInCalendar=days.filter(day=>isSpecialDate(day.serviceDate||''));
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -903,6 +922,51 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                           {selectedService?.name}
                         </p>
                       </div>
+
+                      {specialDaysInCalendar.length>0&&(
+                        <section aria-label="Fechas especiales de diciembre"
+                          className="rounded-2xl border border-[#987250]/50 bg-[#211c1a] p-3.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#d2aa80]">
+                                Fechas especiales
+                              </p>
+                              <p className="mt-0.5 text-xs text-zinc-300">
+                                Elegí una fecha sin recorrer el calendario
+                              </p>
+                            </div>
+                            <span aria-hidden="true" className="text-[#d2aa80]">✦</span>
+                          </div>
+                          <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+                            {specialDaysInCalendar.map(day=>{
+                              const iso=day.serviceDate!;
+                              const isChosen=selectedDate===day.dateString;
+                              const isPublished=specialDays[iso as keyof typeof specialDays]?.state==='active';
+                              const closesLate=iso==='2026-12-23'||iso==='2026-12-30';
+                              return (
+                                <button type="button" key={iso}
+                                  aria-label={`Reservar el ${day.dayNumber} de diciembre, de 07:00 a ${closesLate?'24:00':'17:00'}`}
+                                  aria-pressed={isChosen}
+                                  onClick={()=>{setSelectedDate(day.dateString);setSelectedTime(null);setFormError('');}}
+                                  className={`min-w-0 rounded-xl border px-1 py-2.5 text-center transition-colors touch-manipulation
+                                    ${isChosen?'border-[#dfba88] bg-[#4b382b] text-[#fff0dc]':
+                                      'border-[#735940]/70 bg-zinc-950/65 text-zinc-100 hover:border-[#c09c71]'}`}>
+                                  <span className="block text-[13px] font-extrabold tabular-nums">{day.dayNumber} dic</span>
+                                  <span className="mt-0.5 block text-[10px] text-zinc-300">
+                                    {closesLate?'07–24 h':'07–17 h'}
+                                  </span>
+                                  {!isPublished&&availabilityState==='ready'&&(
+                                    <span className="block text-[9px] text-amber-300">Consultar</span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+                            23 y 30: último corte a las 23:00 · 24 y 31: último corte a las 16:00.
+                          </p>
+                        </section>
+                      )}
 
                       <div>
                         <label className="text-[11px] font-semibold uppercase tracking-wider opacity-60 block mb-2">
