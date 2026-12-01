@@ -73,7 +73,7 @@ GRANT EXECUTE ON FUNCTION public.create_special_booking_13cut(uuid,date,uuid,uui
  TO service_role;
 
 CREATE FUNCTION public.complete_special_monthly_booking_13cut(
- p_shop_id uuid,p_appointment_id uuid)
+ p_shop_id uuid,p_appointment_id uuid,p_fixed_booking_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql SECURITY INVOKER SET search_path TO pg_catalog,public
 AS $special_monthly$
@@ -82,11 +82,10 @@ DECLARE
  v_date date;
  v_fixed public.fixed_bookings%ROWTYPE;
  v_period public.fixed_monthly_periods%ROWTYPE;
- v_matches integer;
  v_used integer;
  v_use uuid;
 BEGIN
- IF p_shop_id IS DISTINCT FROM '11111111-1111-1111-1111-111111111113'::uuid OR p_appointment_id IS NULL THEN
+ IF p_shop_id IS DISTINCT FROM '11111111-1111-1111-1111-111111111113'::uuid OR p_appointment_id IS NULL OR p_fixed_booking_id IS NULL THEN
    RAISE EXCEPTION 'Solicitud de abono inválida' USING ERRCODE='23514';
  END IF;
  SELECT * INTO v_apt FROM public.appointments
@@ -103,27 +102,19 @@ BEGIN
    AND v_apt.time_slot::time>(clock_timestamp() AT TIME ZONE 'America/Montevideo')::time) THEN
    RAISE EXCEPTION 'No se puede completar un turno futuro' USING ERRCODE='23514';
  END IF;
- -- Verificación de coincidencia no sustituye comprobar presencialmente
- -- al titular. El endpoint SÓLO admite sesión privilegiada y confirmación.
- SELECT count(*) INTO v_matches FROM public.fixed_bookings f
- JOIN public.fixed_monthly_plans p ON p.fixed_booking_id=f.id AND p.shop_id=f.shop_id
- WHERE f.shop_id=p_shop_id AND f.barber_id=v_apt.barber_id
- AND f.service_id=v_apt.service_id AND f.active AND NOT f.complimentary AND p.active
- AND lower(trim(f.client_email))=lower(trim(v_apt.client_email))
- AND regexp_replace(coalesce(f.client_phone,''),'[^0-9]','','g') =
-     regexp_replace(coalesce(v_apt.client_phone,''),'[^0-9]','','g');
- IF v_matches<>1 THEN
-   RAISE EXCEPTION 'No se identificó un único titular con este abono y servicio'
-     USING ERRCODE='23514';
- END IF;
+ -- El titular fue verificado presencialmente por el barbero/admin.
+ -- El staff selecciona explícitamente el contrato pagado, no se deduce
+ -- de un email o teléfono que el cliente pueda inventar en la reserva.
  SELECT f.* INTO v_fixed FROM public.fixed_bookings f
  JOIN public.fixed_monthly_plans p ON p.fixed_booking_id=f.id AND p.shop_id=f.shop_id
- WHERE f.shop_id=p_shop_id AND f.barber_id=v_apt.barber_id AND f.service_id=v_apt.service_id
- AND f.active AND NOT f.complimentary AND p.active
- AND lower(trim(f.client_email))=lower(trim(v_apt.client_email))
- AND regexp_replace(coalesce(f.client_phone,''),'[^0-9]','','g') =
-     regexp_replace(coalesce(v_apt.client_phone,''),'[^0-9]','','g')
+ WHERE f.id=p_fixed_booking_id AND f.shop_id=p_shop_id
+   AND f.barber_id=v_apt.barber_id AND f.service_id=v_apt.service_id
+   AND f.active AND NOT f.complimentary AND p.active
  FOR UPDATE OF f;
+ IF NOT FOUND THEN
+   RAISE EXCEPTION 'El contrato no pertenece al profesional o servicio de este turno'
+     USING ERRCODE='23514';
+ END IF;
  SELECT * INTO v_period FROM public.fixed_monthly_periods
  WHERE shop_id=p_shop_id AND fixed_booking_id=v_fixed.id
  AND period_month=date_trunc('month',v_date)::date AND paid_at IS NOT NULL FOR UPDATE;
@@ -146,9 +137,9 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'No se completó la reserva' USING ERRCODE='23505'; END IF;
  RETURN v_use;
 END $special_monthly$;
-REVOKE ALL ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid)
+REVOKE ALL ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid,uuid)
  FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_special_monthly_booking_13cut(uuid,uuid,uuid) TO service_role;
 CREATE FUNCTION public.configure_special_day_13cut(
  p_shop_id uuid,p_service_date date,p_windows jsonb,p_publish boolean)
 RETURNS boolean
