@@ -261,12 +261,15 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
     const active=special?specialDays[special]:null;
     const offer=active?.state==='active'
       ? active.offers.find(o=>o.barberId===barberId && o.serviceId===selectedService?.id):null;
-    if (special && (!offer || !canOfferSpecialSlot(special,offer,timeSlot))) return true;
-    if (validateBookingTime({
+    if (special) {
+      // El 23/30 se permite exclusivamente el bloque 23:00-00:00 para
+      // corte de 60 min. La regla semanal general sigue siendo estricta.
+      if (!offer || !canOfferSpecialSlot(special,offer,timeSlot)) return true;
+    } else if (validateBookingTime({
       dateString: dateStr,
       timeSlot,
       durationMinutes: duration,
-      schedule: offer ? {...shopConfig.schedule,[currentDayKey]:{isOpen:true,openTime:offer.opensAt,closeTime:offer.closesAt}} : resolvedHours(shopConfig.schedule,barbers.find(b=>b.id===barberId)?.workingSchedule),
+      schedule: resolvedHours(shopConfig.schedule,barbers.find(b=>b.id===barberId)?.workingSchedule),
     })) return true;
     return !isSlotAvailable({
       candidateTime: timeSlot,
