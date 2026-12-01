@@ -2,6 +2,17 @@
 -- Contrato aditivo propuesto para fechas 23, 24, 30 y 31/12/2026.
 -- No crea reservas, no cobra, no concede cupos y arranca desactivado.
 -- El contrato de escritura de reservas y mensualidades sigue pendiente.
+-- El RPC de reserva deberá resolver la mensualidad de DICIEMBRE por period_month
+-- y paid_at, no por la fecha en que se pagó ni por el precio especial.
+-- Cupos disponibles = included_cuts - fixed_monthly_uses - claims
+-- ('held' y 'consumed'). Un claim 'released' devuelve el cupo.
+-- Para evitar doble consumo, una cita especial consumida NO se registra
+-- nuevamente en fixed_monthly_uses. Reportes deben sumar ambos orígenes.
+-- La validación transaccional debe bloquear la fila de período FOR UPDATE
+-- y verificar la titularidad con identidad comprobada (no solo email/teléfono).
+-- La liquidación de abono ya fue hecha al pagar la mensualidad: al completar
+-- una cita cubierta NO debe generarse nuevo ingreso ni comisión.
+
 -- Archivo versionado para revisión fuera de Factory, no migración automática.
 
 BEGIN;
@@ -138,8 +149,20 @@ AS $offer$
     AND a.contract_version = 1 AND a.enabled
     AND (coalesce(cardinality(b.service_ids), 0) = 0 OR s.id::text = ANY (b.service_ids))
     AND s.duration_minutes BETWEEN 15 AND 720
-    AND ceil(extract(epoch FROM w.opens_at) / 3600) * 3600 + s.duration_minutes * 60
-      <= extract(epoch FROM w.closes_at)
+    AND (
+      ceil(extract(epoch FROM w.opens_at) / 3600) * 3600 + s.duration_minutes * 60
+        <= extract(epoch FROM w.closes_at)
+      OR (
+        -- Excepción: el 23 y 30 el último corte de 60 min es 23:00-00:00.
+        -- La jornada comercial sigue cerrando 23:59. Repetir esta regla
+        -- en el escritor RPC y en TODOS los triggers antes de activar.
+        d.service_date IN (date '2026-12-23', date '2026-12-30')
+        AND w.opens_at <= time '23:00'
+        AND w.closes_at = time '23:59'
+        AND s.duration_minutes = 60
+        AND r.category IN ('cut', 'cut_and_beard')
+      )
+    )
     AND coalesce(r.price_override, s.price) >= 0
     AND coalesce(r.price_override, s.price) < 'Infinity'::numeric;
 $offer$;
