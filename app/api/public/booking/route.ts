@@ -196,7 +196,7 @@ export async function POST(request: Request) {
         !canOfferSpecialSlot(specialDate,specialOffer,cleanTime))) {
       return NextResponse.json({error:'El servicio o la hora no está habilitado para esta jornada especial.'},{status:409});
     }
-    const realPrice=specialOffer?.price??Number(serviceRow.price)??0;
+    const realPrice=specialOffer?.price ?? (Number(serviceRow.price) || 0);
     // Nunca permitir que la regla semanal vuelva a rechazar la excepción
     // explícita de las 23:00 ni que permita un servicio prohibido.
     if (!specialDate) {
