@@ -4,6 +4,7 @@ import type {WeeklyHours} from './weekly-hours';
 import { createClient } from '@supabase/supabase-js';
 import { invalidatePublicShopData } from '@/lib/public-shop-data';
 import {businessDayOptions, bookingIntervalsConflict} from '@/lib/appointment-rules';
+import {isSpecialDate} from '@/lib/december-specials';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -264,7 +265,16 @@ export function sortAppointmentsChronologically(apts: AppointmentItem[]): Appoin
 export function buildRealOpenDays(count = 30, scheduleRule?: ShopConfig['schedule']): DayOption[] {
   const dayKeyMap = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
   const schedule = scheduleRule || DEFAULT_SHOP_CONFIG.schedule;
-  const days = businessDayOptions(new Date(), count).filter(day =>
+  const baseDays = businessDayOptions(new Date(), count);
+  // El 31/12/2026 queda a 30 días exactos del 1.º de diciembre:
+  // sumarlo como excepción sin ampliar la agenda habitual de 30 días.
+  const extraDays = count === 30
+    ? businessDayOptions(new Date(), 45).filter(day =>
+        day.serviceDate === '2026-12-31' &&
+        !baseDays.some(base => base.serviceDate === day.serviceDate))
+    : [];
+  const days = [...baseDays, ...extraDays].filter(day =>
+    isSpecialDate(day.serviceDate) ||
     schedule[dayKeyMap[day.dayOfWeek]]?.isOpen === true
   );
   return days.length > 0
