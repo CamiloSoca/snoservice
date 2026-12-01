@@ -70,8 +70,16 @@ export function canOfferSpecialSlot(date: SpecialDate, offer: SpecialOffer, star
   if (start % 60 !== 0 || !Number.isInteger(offer.durationMinutes) ||
       offer.durationMinutes < 15 || offer.durationMinutes > 720 ||
       !Number.isFinite(offer.price) || offer.price < 0) return false;
+  // Excepción de cierre: los días 23/30 un corte de 60 minutos
+  // puede comenzar a las 23:00 y terminar a las 00:00 del día siguiente.
+  // No cambia el horario comercial (23:59) ni habilita otros servicios
+  // después del cierre, ni concede tolerancia los días 24/31.
+  const lastHourCut = (date === '2026-12-23' || date === '2026-12-30') &&
+    spec.closesAt === '23:59' && offer.closesAt === '23:59' &&
+    startTime === '23:00' && offer.durationMinutes === 60 &&
+    (offer.serviceId === CUT_SERVICE_ID || offer.serviceId === CUT_BEARD_SERVICE_ID);
   if (first < globalStart || last > globalClose || first >= last || start < first ||
-      start + offer.durationMinutes > last || start >= last) return false;
+      (start + offer.durationMinutes > last && !lastHourCut) || start >= last) return false;
   if (spec.cutsOnly && offer.serviceId !== CUT_SERVICE_ID && offer.serviceId !== CUT_BEARD_SERVICE_ID) return false;
   return true;
 }
