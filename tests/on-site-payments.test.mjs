@@ -44,9 +44,9 @@ test('admin y barberos piden método aun en sus listas antiguas',()=>{
 });
 
 test('las dos lecturas de administración muestran el importe guardado aunque cambie el catálogo',()=>{
-  assert.match(store,/const priceSnapshot = Number\(d\.final_price \?\? d\.price_snapshot \?\? srv\?\.price \?\? 0\)/);
+  assert.match(store,/const priceSnapshot = Number\(d\.price_snapshot \?\? srv\?\.price \?\? 0\)/);
   assert.match(store,/servicePrice: priceSnapshot,\s*priceSnapshot,/);
   assert.match(store,/\(data \|\| \[\]\)\.map\(mapAppointment\)/);
   assert.match(store,/paidSpecialIds\.has\(row\.id\)/);
-  assert.match(store,/\? \{\.\.\.row,final_price:0\}:row/);
+  assert.match(store,/\? \{\.\.\.row,price_snapshot:0\}:row/);
 });
