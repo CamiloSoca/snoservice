@@ -86,12 +86,18 @@ function prepareBooking(input: CalendarBookingInput) {
       fixed.weekday === day.dayOfWeek && fixed.start_date <= dateKey &&
       (!fixed.end_date || dateKey <= fixed.end_date) && !fixed.skipped_dates?.includes(dateKey)));
   }
-  return {hours, elapsedMinutes: day.elapsedMinutes, price, busy};
+  return {
+    hours, elapsedMinutes: day.elapsedMinutes, price, busy,
+    allowLastHourUntilMidnight: Boolean(special?.closeTime === '23:59' &&
+      hours.closeTime === '23:59'),
+  };
 }
 
 function canBook(input: CalendarBookingInput, booking: NonNullable<ReturnType<typeof prepareBooking>>, timeSlot: string) {
   const duration = input.service.durationMinutes;
-  return !validateBookingSlot(booking.hours, timeSlot, duration, booking.elapsedMinutes) &&
+  return !validateBookingSlot(
+    booking.hours,timeSlot,duration,booking.elapsedMinutes,booking.allowLastHourUntilMidnight,
+  ) &&
     !booking.busy.some(interval =>
     bookingIntervalsConflict(timeSlot, duration, interval.timeSlot, interval.durationMinutes),
   );
@@ -107,6 +113,7 @@ export function quoteCalendarBooking(input: CalendarBookingInput & {timeSlot: st
 export function calendarBookingSlots(input: CalendarBookingInput): string[] {
   const booking = prepareBooking(input);
   if (!booking) return [];
-  return fixedBookingStartSlots(booking.hours, input.service.durationMinutes)
-    .filter(timeSlot => canBook(input, booking, timeSlot));
+  return fixedBookingStartSlots(
+    booking.hours,input.service.durationMinutes,booking.allowLastHourUntilMidnight,
+  ).filter(timeSlot => canBook(input, booking, timeSlot));
 }

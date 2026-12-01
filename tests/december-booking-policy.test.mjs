@@ -39,6 +39,12 @@ test('22 December and January use the normal schedule and catalog price', () => 
   assert.equal(price({dateKey: '2026-12-22', timeSlot: '09:00'}), 400);
   assert.equal(price({dateKey: '2027-01-01', timeSlot: '09:00', now: new Date('2026-12-22T12:00Z')}), 400);
   assert.equal(price({shopId: 'another-shop', timeSlot: '09:00'}), 400);
+  // Un cierre semanal habitual a las 23:59 NO recibe la tolerancia.
+  const lateWeekly = Object.fromEntries(Object.entries(weeklySchedule).map(
+    ([day, rule]) => [day, {...rule, closeTime: '23:59'}],
+  ));
+  assert.equal(price({dateKey: '2026-12-22', timeSlot: '23:00',
+    service: {...beard, durationMinutes: 60}, weeklySchedule: lateWeekly}), undefined);
 });
 
 test('the 23rd and 30th offer all four verified barbers and exact date prices', () => {
@@ -48,7 +54,22 @@ test('the 23rd and 30th offer all four verified barbers and exact date prices', 
     assert.equal(price({dateKey, service: highlights}), 1250);
     assert.equal(price({dateKey, barberId: 'e'}), undefined);
     assert.equal(price({dateKey, timeSlot: '23:00', service: {...cut, durationMinutes: 59}}), 500);
-    assert.equal(price({dateKey, timeSlot: '23:00', service: beard}), undefined);
+    // El cierre comercial marca 23:59, pero el último corte de 60 min
+    // puede comenzar a las 23:00 y finalizar exactamente a medianoche.
+    assert.equal(price({dateKey, timeSlot: '23:00', service: beard}), 600);
+    assert.equal(price({dateKey, timeSlot: '23:00', service: {...cut, durationMinutes: 60}}), 500);
+    assert.equal(price({dateKey, timeSlot: '23:00', service: {...beard, durationMinutes: 61}}), undefined);
+    assert.equal(price({dateKey, timeSlot: '22:00', service: {...beard, durationMinutes: 120}}), undefined);
+    assert.ok(calendarBookingSlots({...base, dateKey, service: {...beard, durationMinutes: 60}})
+      .includes('23:00'));
+    assert.ok(!calendarBookingSlots({...base, dateKey, service: {...beard, durationMinutes: 61}})
+      .includes('23:00'));
+    assert.equal(price({dateKey, timeSlot: '23:00',
+      appointments: [{
+        barberId: 'a',dateString: 'Mié 23 Dic',timeSlot: '23:30',
+        durationMinutes: 30,createdAt: '2026-12-01T12:00:00Z',status: 'confirmado',
+      }],
+    }), undefined);
   }
   assert.equal(price({exception: {...longDay, barberWindows: longDay.barberWindows.slice(1)}}), undefined);
 });

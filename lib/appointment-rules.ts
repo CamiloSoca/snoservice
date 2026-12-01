@@ -82,16 +82,23 @@ export function validateBookingTime(input: {
 export function validateBookingSlot(
   rule: BusinessSchedule[string] | undefined, timeSlot: string, duration: number,
   elapsedMinutes?: number,
+  // Solo para las jornadas extraordinarias del 23 y 30/12/2026.
+  allowLastHourUntilMidnight = false,
 ): string | null {
   if (!rule || rule.isOpen !== true) return 'El local está cerrado ese día.';
   const start = minutes(timeSlot);
   const open = minutes(rule.openTime || '');
   const close = minutes(rule.closeTime || '');
+  // Cierre comercial 23:59: admitir excepcionalmente 23:00-00:00,
+  // jamás modificar la regla habitual ni admitir duraciones más largas.
+  const specialMidnightEnd = allowLastHourUntilMidnight &&
+    start === 23 * 60 && duration === 60 && close === 23 * 60 + 59;
   if (start === null || open === null || close === null || start % 60 !== 0 ||
       !Number.isInteger(duration) || duration < 15 || duration > 720 ||
       start < open || start >= close ||
       // Todos los servicios deben terminar dentro del horario del local/barbero.
-      start + duration > close) {
+      (start + duration > close && !specialMidnightEnd) ||
+      start + duration > 24 * 60) {
     return 'El horario no está disponible dentro del horario del local.';
   }
   if (elapsedMinutes !== undefined && start <= elapsedMinutes) {
