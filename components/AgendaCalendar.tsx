@@ -6,6 +6,7 @@ import type {AppointmentItem, BarberItem} from '@/lib/booking-store';
 import AppointmentDetailModal, {type AppointmentActionResult} from '@/components/AppointmentDetailModal';
 import type {OnSitePaymentMethod} from '@/lib/payment-method';
 import {monthlyExtraPaymentDue} from '@/lib/fixed-monthly-notice';
+import {isSpecialDate} from '@/lib/december-specials';
 import {
   agendaDayAppointments, appointmentStartMinute, calendarWeekDays,
   moveCalendarDay, readableDay, readableWeek, todayInMontevideo, bookingDateLabel,
@@ -149,6 +150,9 @@ export default function AgendaCalendar({
 
   const fixedEvents=useMemo<AppointmentItem[]>(()=>(
     displayedDates.flatMap(date=>{
+      // Las cuatro jornadas son excepciones: los fijos semanales se
+      // mantienen en su contrato, pero NO generan ocurrencias en agenda.
+      if(isSpecialDate(date))return [];
       const day=new Date(date+'T00:00:00Z');
       if(Number.isNaN(day.getTime()))return [];
       const weekday=day.getUTCDay();
