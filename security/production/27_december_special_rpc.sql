@@ -174,11 +174,9 @@ BEGIN
  DELETE FROM public.special_booking_barbers
    WHERE shop_id=p_shop_id AND service_date=p_service_date;
  FOR v_item IN SELECT value FROM jsonb_array_elements(p_windows) LOOP
-   IF v_item->>'barberId' IS NULL OR v_item->>'opensAt' !~
-     '^([01][0-9]|2[0-3]):[0-5][0-9]
- OR v_item->>'closesAt' !~
-     '^([01][0-9]|2[0-3]):[0-5][0-9]
- THEN
+   IF v_item->>'barberId' IS NULL OR
+      (v_item->>'opensAt') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' OR
+      (v_item->>'closesAt') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN
      RAISE EXCEPTION 'Profesional u horario inválido' USING ERRCODE='23514';
    END IF;
    v_id:=(v_item->>'barberId')::uuid;
