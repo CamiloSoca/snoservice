@@ -3,7 +3,6 @@ import {getSupabaseServer,SHOP_UUID} from '@/lib/supabase-server';
 import {requireAdminSession,verifyCsrfOrigin} from '@/lib/session';
 
 const headers={'Cache-Control':'private, no-store'};
-const special=['2026-12-23','2026-12-24','2026-12-30','2026-12-31'];
 export async function GET(){
  if(!await requireAdminSession())return NextResponse.json({error:'Sesión requerida'},{status:401,headers});
  const db=getSupabaseServer();
