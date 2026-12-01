@@ -20,12 +20,16 @@ export function remainingPaidMonthlyCuts(input: {
   serviceDate: string;
   serviceId: string;
   period: DecemberPaidPeriod | null;
+  // Servicios realmente incluidos según el contrato pagado, verificados
+  // del lado servidor; NO conceder barba por defecto por tener un corte.
+  coveredServiceIds: readonly string[];
   completedRegularUses: readonly MonthlyUsage[];
   specialClaims: readonly SpecialMonthlyClaim[];
 }): number {
-  const {serviceDate,serviceId,period,completedRegularUses,specialClaims}=input;
+  const {serviceDate,serviceId,period,coveredServiceIds,completedRegularUses,specialClaims}=input;
   if (!isSpecialDate(serviceDate) ||
       (serviceId !== CUT_SERVICE_ID && serviceId !== CUT_BEARD_SERVICE_ID) ||
+      !coveredServiceIds.includes(serviceId) ||
       !period || period.periodMonth !== serviceDate.slice(0,7)+'-01' ||
       !period.paidAt || !Number.isFinite(Date.parse(period.paidAt)) ||
       !Number.isInteger(period.includedCuts) || period.includedCuts <= 0) return 0;
