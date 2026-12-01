@@ -43,7 +43,8 @@ export function specialDateForLabel(dateString: string, now: Date = new Date()):
   const today = Date.UTC(val('year'), val('month')-1, val('day'));
   const week = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
   const month = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-  for (let i=0; i<30; i++) {
+  // Reconocer también el 31/12 desde el 1.º, aunque quede fuera de los 30 días comunes.
+  for (let i=0; i<45; i++) {
     const date = new Date(today+i*86400000);
     const label = week[date.getUTCDay()]+' '+date.getUTCDate()+' '+month[date.getUTCMonth()];
     const iso = date.toISOString().slice(0,10);
