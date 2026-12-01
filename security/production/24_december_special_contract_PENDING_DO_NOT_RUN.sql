@@ -4,6 +4,8 @@
 -- El contrato de escritura de reservas y mensualidades sigue pendiente.
 -- El RPC de reserva deberá resolver la mensualidad de DICIEMBRE por period_month
 -- y paid_at, no por la fecha en que se pagó ni por el precio especial.
+-- Solo servicios incluidos expresamente en special_monthly_period_services;
+-- un abono de CORTE nunca regala CORTE Y BARBA por defecto.
 -- Cupos disponibles = included_cuts - fixed_monthly_uses - claims
 -- ('held' y 'consumed'). Un claim 'released' devuelve el cupo.
 -- Para evitar doble consumo, una cita especial consumida NO se registra
