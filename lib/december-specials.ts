@@ -84,6 +84,22 @@ export function canOfferSpecialSlot(date: SpecialDate, offer: SpecialOffer, star
   if (spec.cutsOnly && offer.serviceId !== CUT_SERVICE_ID && offer.serviceId !== CUT_BEARD_SERVICE_ID) return false;
   return true;
 }
+// La grilla de jornadas especiales se deriva de la OFERTA publicada, no del
+// horario semanal: así 23:00 queda disponible para cortes (23/30) y 16:00
+// para cortes (24/31). Servicios largos no muestran horas imposibles.
+export function specialSlotsForOffer(date: SpecialDate, offer: SpecialOffer | null) {
+  const morning: string[]=[];
+  const afternoon: string[]=[];
+  if (!offer) return {morning,afternoon};
+  for (let hour=0; hour<24; hour++) {
+    const time=String(hour).padStart(2,'0')+':00';
+    if (!canOfferSpecialSlot(date,offer,time)) continue;
+    if (hour<13) morning.push(time);
+    else afternoon.push(time);
+  }
+  return {morning,afternoon};
+}
+
 export function pendingSpecialDays(): SpecialDayAvailability {
   return Object.fromEntries(dates.map(date => [date, {state: 'pending', offers: []}])) as SpecialDayAvailability;
 }
