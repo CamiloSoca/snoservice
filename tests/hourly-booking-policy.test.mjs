@@ -43,7 +43,10 @@ test('public grid, fixed grid, server API and PostgreSQL enforce the same new po
   const fixedUI=read('components/FixedAgendaManager.tsx');
   assert.match(store,/intervalMinutes = 60/);
   assert.match(store,/Math\.ceil\(openMins \/ 60\) \* 60/);
-  assert.match(bookingUI,/getSlotsForDayOfWeek\([\s\S]*?\n    60,\n    daySchedule/);
+  // Días ordinarios mantienen la grilla semanal; fechas extraordinarias
+  // utilizan la oferta publicada para evitar truncar los turnos de 23:00.
+  assert.match(bookingUI,/getSlotsForDayOfWeek\(activeDayObj\?\.dayOfWeek \?\? 2,60,effectiveSchedule\)/);
+  assert.match(bookingUI,/specialSlotsForOffer\(specialDate,selectedOffer\?\?null\)/);
   assert.match(fixedApi,/legacyUnchanged/);
   assert.match(fixedUI,/legacySlotUnchanged/);
   assert.match(migration,/BEFORE INSERT ON public\.appointments/);
