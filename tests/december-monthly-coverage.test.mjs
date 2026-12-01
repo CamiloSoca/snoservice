@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {remainingPaidMonthlyCuts} from '../lib/december-monthly-coverage.ts';
+import {registerHooks} from 'node:module';
+const hook=registerHooks({
+  resolve(specifier,context,nextResolve) {
+    if(context.parentURL?.endsWith('/lib/december-monthly-coverage.ts') &&
+      specifier==='./december-specials') {
+      return nextResolve('./december-specials.ts',context);
+    }
+    return nextResolve(specifier,context);
+  },
+});
+const {remainingPaidMonthlyCuts}=await import('../lib/december-monthly-coverage.ts');
+hook.deregister();
 import {CUT_SERVICE_ID,CUT_BEARD_SERVICE_ID} from '../lib/december-specials.ts';
 
 const paid={id:'period-december',periodMonth:'2026-12-01',
