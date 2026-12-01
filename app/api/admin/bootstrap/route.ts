@@ -110,7 +110,7 @@ export async function GET() {
       fixedMonthlyUses, fixedBookings, fixedCourtesyUses, externalMonthlyReceipts, monthlyCommissions,
     ] = await Promise.all([
       timed('appointments', supabase.from('appointments')
-        .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,status,created_at,client_name,client_phone,client_email,client_notes,price_snapshot,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
+        .select('id,code,service_id,barber_id,date_string,time_slot,duration_minutes,status,created_at,client_name,client_phone,client_email,client_notes,price_snapshot,final_price,completed_at,commission_rate_snapshot,barber_earnings_snapshot,business_earnings_snapshot,completed_cash_register_id,services(name,price,duration_minutes),barbers(name)')
         .eq('shop_id', SHOP_UUID)
         .order('created_at', {ascending: false})),
       timed('services', supabase.from('services')
