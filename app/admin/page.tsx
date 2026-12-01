@@ -168,6 +168,7 @@ export default function AdminDashboard() {
   const [barberPhotoBusyId, setBarberPhotoBusyId] = useState<string | null>(null);
   const [adminError, setAdminError] = useState<string>('');
   const [initialLoad, setInitialLoad] = useState<'loading' | 'ready' | 'error'>('loading');
+  const previousFinancialTab=useRef<string|null>(null);
   const [loadingTooLong, setLoadingTooLong] = useState(false);
 
   const [cashStatus, setCashStatus] = useState<'abierta' | 'cerrada'>('cerrada');
@@ -289,7 +290,10 @@ export default function AdminDashboard() {
   // La agenda se refresca con una consulta breve; las cifras contables se
   // reconcilian por separado mientras el administrador consulta finanzas.
   useEffect(() => {
-    if (initialLoad !== 'ready' || !['inicio', 'caja', 'facturacion'].includes(activeTab)) return;
+    if (initialLoad !== 'ready') return;
+    const previousTab=previousFinancialTab.current;
+    previousFinancialTab.current=activeTab;
+    if (!['inicio', 'caja', 'facturacion'].includes(activeTab)) return;
     let mounted = true;
     let busy = false;
     const reconcile = async () => {
@@ -314,8 +318,10 @@ export default function AdminDashboard() {
         busy = false;
       }
     };
-    // Al cambiar desde Agenda a Caja/Inicio, reconciliar lo actualizado en otra sesión.
-    void reconcile();
+    // El bootstrap acaba de entregar los datos en la primera carga.
+    // No repetir inmediatamente la respuesta completa (~300 KB).
+    // Al cambiar de pestaña, sí conciliar para ver cobros hechos en otra sesión.
+    if (previousTab!==null && previousTab!==activeTab) void reconcile();
     const timer = window.setInterval(() => {void reconcile();}, 60_000);
     return () => {mounted = false; window.clearInterval(timer);};
   }, [initialLoad, activeTab]);

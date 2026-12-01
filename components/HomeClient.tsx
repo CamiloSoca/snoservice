@@ -1,7 +1,7 @@
 // app/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, use } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import BarberDetailPanel from '@/components/BarberDetailPanel';
@@ -23,9 +23,43 @@ import {
 } from '@/lib/booking-store';
 import type { PublicShopData } from '@/lib/public-shop-data';
 
+// La sección de productos se resuelve bajo su propio Suspense. Nunca
+// bloquea el banner ni el botón de reservar durante la primera visita.
+function FeaturedRetailSection({products,isDark}: {
+  products:Promise<PublicRetailProduct[]>;
+  isDark:boolean;
+}) {
+  const featuredRetail=use(products)[0]||null;
+  return featuredRetail ? <section aria-label="Ceras disponibles" className="mx-auto max-w-5xl px-4 pt-5">
+          <Link href="/ceras" prefetch={false}
+            className={['group flex min-h-28 items-center gap-3 overflow-hidden rounded-[24px] border px-3.5 py-3 transition-colors hover:border-emerald-400/70 sm:gap-5',
+              isDark?'border-emerald-500/20 bg-[#141917]':'border-emerald-200 bg-white'].join(' ')}>
+            <RetailProductPhoto
+              src={featuredRetail.imageUrl}
+              slug={featuredRetail.slug}
+              name={featuredRetail.name}
+              size="tile"
+            />
+            <span className="min-w-0 flex-1">
+              <span className={['mb-1 block text-[10px] font-bold uppercase tracking-[0.14em]',isDark?'text-emerald-400':'text-emerald-700'].join(' ')}>
+                Productos para el pelo
+              </span>
+              <strong className={['block truncate text-sm font-extrabold sm:text-base',isDark?'text-white':'text-zinc-950'].join(' ')}>
+                Ceras para el pelo
+              </strong>
+              <span className={['mt-1 block truncate text-xs sm:text-sm',isDark?'text-zinc-400':'text-zinc-600'].join(' ')}>
+                {featuredRetail.name} · {new Intl.NumberFormat('es-UY',{style:'currency',currency:'UYU',maximumFractionDigits:0}).format(featuredRetail.price)}
+              </span>
+              <span className="mt-1 block text-[11px] text-zinc-500">Consultá disponibilidad</span>
+            </span>
+            <ArrowRight className={['h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5',isDark?'text-emerald-400':'text-emerald-700'].join(' ')}/>
+          </Link>
+        </section> : null;
+}
+
 export default function HomeClient({initialShop,featuredRetail}: {
   initialShop:PublicShopData;
-  featuredRetail:PublicRetailProduct|null;
+  featuredRetail:Promise<PublicRetailProduct[]>;
 }) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [selectedBarber, setSelectedBarber] = useState<PublicShopData['barbers'][number] | null>(null);
@@ -196,31 +230,11 @@ export default function HomeClient({initialShop,featuredRetail}: {
           </div>
         </section>
 
-        {featuredRetail&&<section aria-label="Ceras disponibles" className="mx-auto max-w-5xl px-4 pt-5">
-          <Link href="/ceras" prefetch={false}
-            className={['group flex min-h-28 items-center gap-3 overflow-hidden rounded-[24px] border px-3.5 py-3 transition-colors hover:border-emerald-400/70 sm:gap-5',
-              isDark?'border-emerald-500/20 bg-[#141917]':'border-emerald-200 bg-white'].join(' ')}>
-            <RetailProductPhoto
-              src={featuredRetail.imageUrl}
-              slug={featuredRetail.slug}
-              name={featuredRetail.name}
-              size="tile"
-            />
-            <span className="min-w-0 flex-1">
-              <span className={['mb-1 block text-[10px] font-bold uppercase tracking-[0.14em]',isDark?'text-emerald-400':'text-emerald-700'].join(' ')}>
-                Productos para el pelo
-              </span>
-              <strong className={['block truncate text-sm font-extrabold sm:text-base',isDark?'text-white':'text-zinc-950'].join(' ')}>
-                Ceras para el pelo
-              </strong>
-              <span className={['mt-1 block truncate text-xs sm:text-sm',isDark?'text-zinc-400':'text-zinc-600'].join(' ')}>
-                {featuredRetail.name} · {new Intl.NumberFormat('es-UY',{style:'currency',currency:'UYU',maximumFractionDigits:0}).format(featuredRetail.price)}
-              </span>
-              <span className="mt-1 block text-[11px] text-zinc-500">Consultá disponibilidad</span>
-            </span>
-            <ArrowRight className={['h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5',isDark?'text-emerald-400':'text-emerald-700'].join(' ')}/>
-          </Link>
-        </section>}
+        <Suspense fallback={<section aria-label="Ceras disponibles" className="mx-auto max-w-5xl px-4 pt-5">
+          <div className="h-28 animate-pulse rounded-[24px] border border-emerald-500/10 bg-[#141917]" aria-hidden="true"/>
+        </section>}>
+          <FeaturedRetailSection products={featuredRetail} isDark={isDark}/>
+        </Suspense>
 
         {/* EQUIPO: tarjetas breves, foto real o inicial */}
         <section id="equipo" className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-6" aria-labelledby="equipo-title">

@@ -17,6 +17,9 @@ test('home pinta contenido sin esperar hidratación ni pedir catálogo desde JS'
  assert.match(page,/getServerPublicShopData/);
  assert.match(page,/getPublicRetailProducts/);
  assert.match(page,/<HomeClient initialShop=\{shop\}/);
+ assert.match(page,/const featuredRetail=getPublicRetailProducts\(\)\.catch/);
+ assert.match(home,/use\(products\)/);
+ assert.match(home,/<FeaturedRetailSection products=\{featuredRetail\}/);
  assert.doesNotMatch(page,/PublicShopGate/);
  assert.match(home,/seedPublicShopData\(initialShop\)/);
  assert.match(dataStore,/export function seedPublicShopData/);

@@ -34,6 +34,7 @@ import {
 } from '@/lib/booking-store';
 import { InitialShopSkeleton } from '@/components/InitialShopState';
 import type { PublicShopData } from '@/lib/public-shop-data';
+import {seedPublicShopData} from '@/lib/public-shop-data';
 import {businessDayOptions, validateBookingTime} from '@/lib/appointment-rules';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {suggestEmailCorrection} from '@/lib/email-validation';
@@ -78,6 +79,9 @@ function isValidEmail(email: string): boolean {
 }
 
 function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
+  // La página ya recibió los datos públicos mediante SSR. Compartirlos
+  // con el resto de la app evita otra llamada al navegar desde Reservar.
+  useEffect(()=>{seedPublicShopData(initialShop);},[initialShop]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const barberoParam = searchParams.get('barbero');

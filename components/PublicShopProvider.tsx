@@ -19,9 +19,10 @@ type LoadingVariant = 'home' | 'booking' | 'barber';
 export function PublicShopProvider({children}: {children: React.ReactNode}) {
   const pathname = usePathname();
   useEffect(() => {
-    // La zona privada no necesita consultas publicas extras para autenticarse
-    // ni al cargar su informacion financiera.
-    if (!(pathname === '/' || pathname.startsWith('/agendar') || pathname.startsWith('/barbero'))) return;
+    // Inicio y Reservar ya reciben el catálogo con SSR y lo comparten
+    // al hidratar. No iniciar otra petición desde el layout al montar.
+    // El portal de barbero conserva su carga pública para elegir perfil.
+    if (!pathname.startsWith('/barbero')) return;
     let stopped = false;
     const refreshIfNeeded = () => {
       if (stopped || document.visibilityState === 'hidden' || !publicShopNeedsRefresh()) return;
@@ -29,10 +30,8 @@ export function PublicShopProvider({children}: {children: React.ReactNode}) {
     };
 
     refreshIfNeeded();
-    // La portada ya viene completa de SSR. No necesita hacer polling
-    // perpetuo del catálogo público; refrescar al volver a la pestaña alcanza.
-    // Los flujos operativos mantienen su intervalo de consulta independiente.
-    const activePanel=pathname.startsWith('/agendar')||pathname.startsWith('/barbero');
+    // Solo el selector de barberos usa el catálogo público en cliente.
+    const activePanel=pathname.startsWith('/barbero');
     const interval=activePanel?window.setInterval(refreshIfNeeded, 30_000):null;
     window.addEventListener('focus', refreshIfNeeded);
     document.addEventListener('visibilitychange', refreshIfNeeded);

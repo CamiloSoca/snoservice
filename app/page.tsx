@@ -11,11 +11,11 @@ async function HomeContent(){
   // Evita prerender en build sin credenciales; se resuelve con caché al servir.
   await connection();
   try {
-    const [shop,products]=await Promise.all([
-      getServerPublicShopData(),
-      getPublicRetailProducts().catch(()=>[]),
-    ]);
-    return <HomeClient initialShop={shop} featuredRetail={products[0]||null}/>;
+    // Iniciar productos en paralelo, sin impedir que el banner de Inicio
+    // se muestre si el catálogo tarda o debe revalidar su caché.
+    const featuredRetail=getPublicRetailProducts().catch(()=>[]);
+    const shop=await getServerPublicShopData();
+    return <HomeClient initialShop={shop} featuredRetail={featuredRetail}/>;
   } catch {
     return <InitialShopError label="No se pudo cargar la información del local. Intentá de nuevo."/>;
   }
