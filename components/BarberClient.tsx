@@ -427,9 +427,9 @@ function BarberPortalContent({initialShop}: {initialShop: PublicShopData}) {
   const monthlyCharges = barberCharges.filter((c) =>
     isWithinSelectedMonth(c.createdAt, selectedMonth)
   );
-  const monthlyFixedUses = fixedMonthlyUses.filter((use) =>
+  const monthlyFixedUses = fixedMonthlyUses.filter((use) => !use.special_appointment_id &&
     isWithinSelectedMonth(`${use.occurrence_date}T12:00:00-03:00`,selectedMonth));
-  const dailyFixedUses = fixedMonthlyUses.filter((use) => !auditDate || use.occurrence_date===auditDate);
+  const dailyFixedUses = fixedMonthlyUses.filter((use) => !use.special_appointment_id && (!auditDate || use.occurrence_date===auditDate));
 
   const grossFromAppointments = completedAppointments.reduce(
     (sum, a) => sum + Number(a.priceSnapshot ?? a.servicePrice),
