@@ -23,6 +23,12 @@ export async function GET(request:Request) {
   if(!apt||apt.status!=='confirmado'){
     return NextResponse.json({error:'Reserva no disponible.'},{status:404,headers});
   }
+  const {data:snapshot,error:snapshotError}=await db.from('special_booking_snapshots')
+    .select('appointment_id').eq('shop_id',SHOP_UUID).eq('appointment_id',appointmentId)
+    .maybeSingle();
+  if(snapshotError)return NextResponse.json({error:'No se pudo verificar la jornada.'},
+    {status:503,headers});
+  if(!snapshot)return NextResponse.json({plans:[]},{headers});
   const [fixed,plans]=await Promise.all([
     db.from('fixed_bookings').select('id,client_name,barber_id,service_id')
       .eq('shop_id',SHOP_UUID).eq('barber_id',apt.barber_id).eq('service_id',apt.service_id)
