@@ -16,6 +16,8 @@ import {validateBookingTime, type BusinessSchedule} from '@/lib/appointment-rule
 import {suggestEmailCorrection} from '@/lib/email-validation';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {businessDayOptions} from '@/lib/appointment-rules';
+import {readPublishedSpecialDays} from '@/lib/special-booking-server';
+import {specialDateForLabel} from '@/lib/december-specials';
 
 // Los turnos se guardan como "Mié 21 Oct" (sin año), el mismo formato
 // generado por buildRealOpenDays. La agenda publica muestra los siguientes
@@ -61,6 +63,7 @@ export async function GET() {
       .select('barber_id,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates')
       .eq('shop_id',SHOP_UUID).eq('active',true);
     if(fixedErr)return NextResponse.json({error:'No se pudo consultar agenda fija.'},{status:503});
+    const specialDays=await readPublishedSpecialDays();
     const visibleDays=businessDayOptions(new Date(),30);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Montevideo',
       year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -69,7 +72,8 @@ export async function GET() {
     const startUtc=Date.parse(todayISO+'T00:00:00Z');
     const fixedSlots=(fixed||[]).flatMap(f=>visibleDays.flatMap((day,index)=>{
       const iso=new Date(startUtc+index*86400000).toISOString().slice(0,10);
-      return f.weekday===day.dayOfWeek && iso>=f.start_date && (!f.end_date||iso<=f.end_date)
+      return specialDays[iso as keyof typeof specialDays]?.state !== 'active' &&
+        f.weekday===day.dayOfWeek && iso>=f.start_date && (!f.end_date||iso<=f.end_date)
         && !(f.skipped_dates||[]).includes(iso)
         ? [{barberId:f.barber_id,dateString:day.dateString,timeSlot:f.time_slot,
             durationMinutes:f.duration_minutes,status:'confirmado'}] : [];
@@ -84,7 +88,7 @@ export async function GET() {
       status: apt.status || 'confirmado',
     }));
 
-    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots] }, {
+    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots], specialDays }, {
       headers: {'Cache-Control': 'private, no-store'},
     });
   } catch {
@@ -132,6 +136,13 @@ export async function POST(request: Request) {
 
     if (!/^\d{2}:\d{2}$/.test(cleanTime) || !cleanDate) {
       return NextResponse.json({ error: 'Fecha u horario inválido.' }, { status: 400 });
+    }
+
+    // Nunca dejar que una jornada excepcional use el INSERT semanal. Hasta
+    // instalar el escritor transaccional especial, se cierra sin tocar datos.
+    if (specialDateForLabel(cleanDate)) {
+      return NextResponse.json({error:'La reserva de esta jornada especial todavía no está habilitada.'},
+        {status:503});
     }
 
     const supabase = getSupabaseServer();
