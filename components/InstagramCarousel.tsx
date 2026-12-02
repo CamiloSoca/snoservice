@@ -24,6 +24,47 @@ type Props = {
 };
 
 const MAX_POSTS = 12;
+const PUBLIC_CACHE_KEY = '13cut_instagram_posts_v2';
+const PUBLIC_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
+
+function safePublicPosts(raw:unknown):InstagramPost[]{
+  if(!Array.isArray(raw))return [];
+  return raw.slice(0,MAX_POSTS).flatMap((entry):InstagramPost[]=>{
+    if(!entry || typeof entry!=='object')return [];
+    const post=entry as Record<string,unknown>;
+    if(typeof post.id!=='string'||post.id.length>120||
+      typeof post.imageUrl!=='string'||typeof post.permalink!=='string')return [];
+    try {
+      if(new URL(post.imageUrl).protocol!=='https:')return [];
+      const link=new URL(post.permalink);
+      if(link.protocol!=='https:' ||
+        (link.hostname!=='www.instagram.com'&&link.hostname!=='instagram.com'))return [];
+    }catch{return [];}
+    return [{
+      id:post.id,imageUrl:post.imageUrl,permalink:post.permalink,
+      caption:typeof post.caption==='string'?post.caption.slice(0,180):'Publicación de 13 Cut',
+      likeCount:typeof post.likeCount==='number'&&Number.isFinite(post.likeCount)
+        ?Math.max(0,Math.trunc(post.likeCount)):null,
+      isVideo:post.isVideo===true,
+    }];
+  });
+}
+
+function previouslyLoadedPosts():InstagramPost[] {
+  try {
+    const raw=sessionStorage.getItem(PUBLIC_CACHE_KEY);
+    if(!raw)return [];
+    const data=JSON.parse(raw) as {savedAt?:number;posts?:unknown};
+    if(!Number.isFinite(data.savedAt)||Date.now()-Number(data.savedAt)>PUBLIC_CACHE_AGE_MS)return [];
+    return safePublicPosts(data.posts);
+  }catch{return [];}
+}
+
+function rememberPosts(posts:InstagramPost[]):void {
+  try {
+    sessionStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({savedAt:Date.now(),posts}));
+  }catch{/* Safari privado sin almacenamiento: usar solo caché del servidor. */}
+}
 
 export default function InstagramCarousel({
   isDark, instagramUrl, instagramHandle, shopName, bannerUrl, logoImage,
@@ -38,36 +79,33 @@ export default function InstagramCarousel({
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [activeSlide, setActiveSlide] = useState(0);
 
-  // Evita que la API de Instagram compita con la carga inicial de la portada.
+  // Renderizar primero la última galería pública de la pestaña y pedir al
+  // servidor la copia de Supabase al montar, sin IntersectionObserver:
+  // antes se empezaba a descargar recién al hacer scroll hasta aquí.
   useEffect(() => {
-    const controller = new AbortController();
-    let started = false;
-    const load = () => {
-      if (started) return;
-      started = true;
+    const controller=new AbortController();
+    const cached=previouslyLoadedPosts();
+    if(cached.length){
+      setPosts(cached);
+      setStatus('ready');
+    } else {
       setStatus('loading');
-      fetch('/api/public/instagram', { signal: controller.signal })
-        .then((response) => response.ok ? response.json() : { posts: [] })
-        .then((data) => {
-          if (controller.signal.aborted) return;
-          setPosts(Array.isArray(data.posts) ? data.posts.slice(0, MAX_POSTS) : []);
-        })
-        .catch(() => {})
-        .finally(() => { if (!controller.signal.aborted) setStatus('ready'); });
-    };
-    const section = sectionRef.current;
-    if (!section || typeof IntersectionObserver === 'undefined') {
-      load();
-      return () => controller.abort();
     }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        observer.disconnect();
-        load();
-      }
-    }, { rootMargin: '150px 0px' });
-    observer.observe(section);
-    return () => { observer.disconnect(); controller.abort(); };
+    void fetch('/api/public/instagram',{
+      cache:'no-store',credentials:'same-origin',signal:controller.signal,
+    })
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{
+        if(controller.signal.aborted)return;
+        const fresh=safePublicPosts(data?.posts);
+        if(fresh.length){
+          setPosts(fresh);
+          rememberPosts(fresh);
+        }
+      })
+      .catch(()=>{/* Mantener publicaciones guardadas si falla Meta/red. */})
+      .finally(()=>{if(!controller.signal.aborted)setStatus('ready');});
+    return ()=>controller.abort();
   }, []);
 
   // Los duplicados crean una continuidad visual sin una librería de animación.
@@ -253,9 +291,9 @@ export default function InstagramCarousel({
                     <img
                       src={post.imageUrl}
                       alt={post.caption || 'Publicación de ' + shopName}
-                      loading="lazy"
+                      loading={index === cloneCount ? 'eager' : 'lazy'}
                       decoding="async"
-                      fetchPriority="low"
+                      fetchPriority={index === cloneCount ? 'high' : 'auto'}
                       referrerPolicy="no-referrer"
                       width={480}
                       height={600}
@@ -286,7 +324,7 @@ export default function InstagramCarousel({
           <div className="relative z-10 flex gap-3 overflow-hidden px-5 py-6 sm:gap-4 sm:px-7" aria-busy="true" aria-label="Cargando publicaciones de Instagram">
             {[0, 1, 2].map((index) => (
               <div key={index} className={'aspect-[4/5] w-[76%] shrink-0 rounded-2xl sm:w-[44%] lg:w-[30%] ' +
-                'bg-white/10'} />
+                'sno-skeleton bg-white/10'} />
             ))}
           </div>
         )}
