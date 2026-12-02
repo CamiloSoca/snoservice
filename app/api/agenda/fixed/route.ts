@@ -30,6 +30,12 @@ export async function GET(request:Request){
  const {data,error}=await query;
  if(error)return NextResponse.json({error:'No se pudieron cargar los clientes fijos.'},{status:503,headers});
  const rows=data||[];
+ const {data:holidayRows,error:holidayError}=await db.from('shop_holidays')
+   .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true)
+   .gte('holiday_date',start).lte('holiday_date',end);
+ if(holidayError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503,headers});
+ const holidays:Record<string,string>=Object.fromEntries(
+   (holidayRows||[]).map(item=>[item.holiday_date,item.name]));
  // No cargar toda la historia financiera: sólo los días abiertos en el calendario.
  const {data:charges,error:chargesError}=rows.length>0
   ? await db.from('manual_charges')
@@ -103,5 +109,5 @@ export async function GET(request:Request){
    fixedBookingId:u.fixed_booking_id,occurrenceDate:u.occurrence_date,
    chargeId:u.id,amount:0,coveredByCourtesy:true,
  }));
- return NextResponse.json({items,completed:[...completed,...completedBySubscription,...completedByCourtesy],periods},{headers});
+ return NextResponse.json({items,completed:[...completed,...completedBySubscription,...completedByCourtesy],periods,holidays},{headers});
 }
