@@ -441,26 +441,31 @@
   }
 }
 
-/* Mobile: forest must live ABOVE the 2x2 date cards.
-   Desktop keeps the original full-height layered scene.
-   Dedicated small SVG avoids browser-specific cover cropping on iPhone. */
+/* Mobile: natural, layered pines with mist rather than repeated flat triangles.
+   Trees sit in the upper half and fade before the four red date cards.
+   Desktop forest, golden ornament, wind and booking UI remain unchanged. */
 @media (max-width: 39.99rem) {
   .december-specials:not(.december-specials--booking) {
     background:
-      radial-gradient(ellipse at 83% 8%, rgba(83, 175, 114, .16), transparent 58%),
-      linear-gradient(154deg, #0b3629 0%, #0a4533 43%, #082b22 69%, #061e18 100%);
+      radial-gradient(ellipse at 75% 15%, rgba(80, 155, 105, .17), transparent 62%),
+      linear-gradient(160deg, #082e23 0%, #0a3a2b 44%, #082a21 71%, #061d17 100%);
   }
 
   .december-specials:not(.december-specials--booking)::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: min(22rem, 54%);
+    height: min(20rem, 49%);
     z-index: -1;
     pointer-events: none;
-    background: url('/december-forest-mobile.svg') center top / 100% 100% no-repeat;
-    opacity: .94;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 100%);
+    background-image:
+      linear-gradient(90deg, rgba(5, 37, 27, .50), rgba(5, 37, 27, .15) 46%, transparent 85%),
+      url('/december-pines-mist.svg');
+    background-position: center top;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    opacity: .83;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
   }
 }
