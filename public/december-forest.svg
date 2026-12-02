@@ -4,10 +4,14 @@
     <linearGradient id="midPine" x2="0" y2="1"><stop stop-color="#34745a"/><stop offset="1" stop-color="#072b22"/></linearGradient>
     <linearGradient id="nearPine" x2="0" y2="1"><stop stop-color="#19533d"/><stop offset="1" stop-color="#061e1a"/></linearGradient>
     <linearGradient id="verticalFade" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="white" stop-opacity="0"/>
-      <stop offset=".22" stop-color="white" stop-opacity=".05"/>
-      <stop offset=".55" stop-color="white" stop-opacity=".78"/>
-      <stop offset="1" stop-color="white"/>
+      <stop stop-color="white" stop-opacity=".04"/>
+      <stop offset=".09" stop-color="white" stop-opacity=".22"/>
+      <stop offset=".19" stop-color="white" stop-opacity=".68"/>
+      <stop offset=".32" stop-color="white" stop-opacity=".92"/>
+      <stop offset=".43" stop-color="white" stop-opacity=".77"/>
+      <stop offset=".56" stop-color="white" stop-opacity=".27"/>
+      <stop offset=".68" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#84cb97" stop-opacity="0"/>
@@ -21,8 +25,8 @@
     <path d="M0-155 L-8-136 L-4-134 L0-141 L4-134 L8-136 Z" fill="#9bbd99" opacity=".08"/>
   </symbol>
   </defs>
-  <g mask="url(#fade)">
-  <g fill="url(#farPine)" opacity=".28"><use href="#fir" x="-100.9" y="380.1" width="200.7" height="282.3"/>
+  <g mask="url(#fade)" transform="translate(0 -290)">
+  <g fill="url(#farPine)" opacity=".44"><use href="#fir" x="-100.9" y="380.1" width="200.7" height="282.3"/>
 <use href="#fir" x="-14.8" y="443.3" width="211.3" height="297.2"/>
 <use href="#fir" x="182.1" y="569.2" width="111.9" height="157.4"/>
 <use href="#fir" x="335.6" y="379.6" width="200.9" height="282.5"/>
@@ -38,7 +42,7 @@
 <use href="#fir" x="831.5" y="545.1" width="148.5" height="208.8"/>
 <use href="#fir" x="13.1" y="502.3" width="123.3" height="173.5"/>
 <use href="#fir" x="100.1" y="415.8" width="217.7" height="306.2"/></g>
-  <g fill="url(#midPine)" opacity=".32"><use href="#fir" x="-219.3" y="515.2" width="302.5" height="425.4"/>
+  <g fill="url(#midPine)" opacity=".40"><use href="#fir" x="-219.3" y="515.2" width="302.5" height="425.4"/>
 <use href="#fir" x="47.6" y="695.2" width="120.2" height="169.1"/>
 <use href="#fir" x="197.7" y="627.3" width="195.8" height="275.4"/>
 <use href="#fir" x="372.7" y="642.4" width="152.2" height="214.1"/>
@@ -54,7 +58,7 @@
 <use href="#fir" x="771.1" y="538.9" width="259.3" height="364.6"/>
 <use href="#fir" x="-19.5" y="693.0" width="173.9" height="244.5"/>
 <use href="#fir" x="123.7" y="677.6" width="163.5" height="229.9"/></g>
-  <g fill="url(#nearPine)" opacity=".26"><use href="#fir" x="-165.9" y="671.7" width="272.9" height="383.8"/>
+  <g fill="url(#nearPine)" opacity=".34"><use href="#fir" x="-165.9" y="671.7" width="272.9" height="383.8"/>
 <use href="#fir" x="54.3" y="849.6" width="155.1" height="218.1"/>
 <use href="#fir" x="110.9" y="666.9" width="284.2" height="399.6"/>
 <use href="#fir" x="284.1" y="750.9" width="232.6" height="327.2"/>
@@ -67,7 +71,6 @@
 <use href="#fir" x="341.1" y="781.8" width="207.0" height="291.1"/>
 <use href="#fir" x="477.2" y="716.6" width="223.0" height="313.5"/>
 <use href="#fir" x="627.1" y="590.1" width="315.3" height="443.5"/></g></g>
-  <ellipse cx="535" cy="752" rx="660" ry="145" fill="url(#haze)" opacity=".58"/>
-  <ellipse cx="265" cy="950" rx="640" ry="158" fill="url(#haze)" opacity=".36"/>
-  <path d="M0 930 C140 875 230 930 360 920 S670 872 900 928 V1080 H0Z" fill="#0a392e" opacity=".11"/>
+  <ellipse cx="535" cy="386" rx="660" ry="130" fill="url(#haze)" opacity=".42"/>
+  <ellipse cx="265" cy="542" rx="640" ry="138" fill="url(#haze)" opacity=".24"/>
 </svg>
