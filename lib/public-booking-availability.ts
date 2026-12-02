@@ -1,5 +1,6 @@
 import type {AppointmentItem} from '@/lib/booking-store';
 import {pendingSpecialDays, type SpecialDayAvailability} from '@/lib/december-specials';
+import {withConfirmedClosures} from '@/lib/shop-holidays';
 
 // El endpoint público contiene únicamente bloques ocupados, nunca PII.
 export async function fetchPublicBookingAvailability(): Promise<{
@@ -11,10 +12,12 @@ export async function fetchPublicBookingAvailability(): Promise<{
   if (!response.ok) throw new Error('No se pudo consultar disponibilidad');
   const body=await response.json();
   if (!Array.isArray(body.appointments)) throw new Error('Respuesta de agenda inválida');
-  if (!body.holidays || typeof body.holidays !== 'object' || Array.isArray(body.holidays))
-    throw new Error('Respuesta de feriados inválida');
+  // Los dos cierres confirmados siguen bloqueados aunque el servidor
+  // responda desde una versión previa durante la propagación del deploy.
+  const remoteHolidays=body.holidays && typeof body.holidays==='object' && !Array.isArray(body.holidays)
+    ? body.holidays as Record<string,unknown> : {};
   const holidays:Record<string,string>={};
-  for (const [date,name] of Object.entries(body.holidays)) {
+  for (const [date,name] of Object.entries(remoteHolidays)) {
     if (/^\\d{4}-\\d{2}-\\d{2}$/.test(date) && typeof name==='string') holidays[date]=name;
   }
   const appointments:AppointmentItem[]=body.appointments.map((slot: {
@@ -27,5 +30,5 @@ export async function fetchPublicBookingAvailability(): Promise<{
     status:slot.status,clientName:'',clientPhone:'',clientEmail:'',
     clientNotes:'',createdAt:'',
   }));
-  return {appointments,specialDays:body.specialDays||pendingSpecialDays(),holidays};
+  return {appointments,specialDays:body.specialDays||pendingSpecialDays(),holidays:withConfirmedClosures(holidays)};
 }
