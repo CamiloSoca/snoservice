@@ -43,7 +43,13 @@ test('detalles navideños están aislados, no son interactivos y respetan movimi
   const decorations=read('components/HolidayDetails.tsx');
   const css=read('app/globals.css');
   assert.match(home,/<HolidayOrnaments \/>/);
-  assert.match(home,/<HolidayCandyCane \/>/);
+  assert.doesNotMatch(home, /HolidayCandyCane/);
+  assert.doesNotMatch(decorations, /HolidayCandyCane|<svg|useId/);
+  assert.match(home, /holiday-campaign-hero/);
+  assert.match(home, /holiday-campaign-team/);
+  assert.match(css, /\.holiday-campaign-team::before/);
+  assert.match(css, /\.holiday-campaign-hero::after/);
+  assert.doesNotMatch(css, /\.holiday-candy/);
   assert.match(gallery,/<HolidayGalleryTrim \/>/);
   assert.match(decorations,/America\/Montevideo/);
   assert.match(css,/pointer-events: none/); // decoración nunca recibe toques
