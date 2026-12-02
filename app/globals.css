@@ -441,31 +441,22 @@
   }
 }
 
-/* Mobile: forest image with actual pine detail and natural atmospheric depth.
-   Clear left side for typography, trees to the right; fades above red date cards.
-   The desktop artwork, ornament and booking behavior remain unchanged. */
+/* Mobile: la misma composición de escritorio, adaptada al ancho reducido.
+   Sin fotografía móvil ni otra ilustración independiente: reutiliza el bosque
+   vectorial y la guirnalda del diseño desktop. Sin cambios a reservas. */
 @media (max-width: 39.99rem) {
   .december-specials:not(.december-specials--booking) {
-    background:
-      radial-gradient(ellipse at 70% 9%, rgba(69, 143, 99, .12), transparent 65%),
-      linear-gradient(160deg, #082e23 0%, #0a3a2a 49%, #061e17 100%);
+    background-position: center, center, 65% 12%, center;
+    background-size: auto, auto, auto 100%, auto;
   }
 
   .december-specials:not(.december-specials--booking)::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: min(17rem, 45%);
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      linear-gradient(90deg, rgba(3, 25, 17, .63), rgba(3, 25, 17, .19) 65%, transparent),
-      url('/december-forest-photo-mobile.webp');
-    background-position: center 25%;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: .97;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+    content: none;
+  }
+
+  .december-specials:not(.december-specials--booking) .december-specials__art {
+    width: min(62%, 17rem);
+    right: 0;
+    top: 0;
   }
 }
