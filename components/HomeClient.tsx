@@ -11,7 +11,7 @@ import type {PublicRetailProduct} from '@/lib/server-public-retail';
 import {seedPublicShopData} from '@/lib/public-shop-data';
 import ShopInfoCards from '@/components/ShopInfoCards';
 import DecemberAccent from '@/components/DecemberAccent';
-import {HolidayOrnaments,HolidayCandyCane} from '@/components/HolidayDetails';
+import {HolidayOrnaments,isHolidaySeason} from '@/components/HolidayDetails';
 import {
   MapPin,
   Sun,
@@ -86,6 +86,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
     localStorage.setItem('barber_theme', next);
   };
 
+  const holidaySeason = isHolidaySeason();
   const isDark = theme === 'dark';
   const primaryBtn = isDark
     ? 'bg-zinc-100 hover:bg-white text-zinc-950 font-bold'
@@ -182,7 +183,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
 
         {/* HERO BANNER */}
         <section className="max-w-5xl mx-auto px-4 pt-4 sm:pt-5">
-          <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#111613] text-white shadow-[0_24px_65px_rgba(0,0,0,0.20)]">
+          <div className={`relative overflow-hidden rounded-[28px] border border-white/10 bg-[#111613] text-white shadow-[0_24px_65px_rgba(0,0,0,0.20)] ${holidaySeason ? 'holiday-campaign-hero' : ''}`}>
             <div className="absolute inset-0">
               {bannerUrl ? (
                 <Image
@@ -248,9 +249,8 @@ export default function HomeClient({initialShop,featuredRetail}: {
         </Suspense>
 
         {/* EQUIPO: tarjetas breves, foto real o inicial */}
-        <section id="equipo" className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-6" aria-labelledby="equipo-title">
-          <div className="relative mb-4 pr-12">
-            <HolidayCandyCane />
+        <section id="equipo" className={`mx-auto max-w-5xl scroll-mt-24 px-4 pt-6 ${holidaySeason ? 'holiday-campaign-team' : ''}`} aria-labelledby="equipo-title">
+          <div className={`mb-4 ${holidaySeason ? 'holiday-campaign-team-heading' : ''}`}>
             <span className={['mb-1.5 block text-[10px] font-bold uppercase tracking-[0.18em]', isDark ? 'text-emerald-400/90' : 'text-emerald-700'].join(' ')}>Elegí tu barbero</span>
             <h2 id="equipo-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Nuestro equipo</h2>
             <p className={['mt-1 text-xs sm:text-sm', isDark ? 'text-zinc-400' : 'text-zinc-500'].join(' ')}>Conocé a tu barbero y reservá</p>
