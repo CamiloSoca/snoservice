@@ -237,24 +237,25 @@
   box-shadow: inset 0 0 0 1px #9ff8cf;
 }
 
-/* Calendario horizontal: celebración visual, sin alterar disponibilidad ni precios. */
+/* Calendario horizontal: solo el 23, 24, 30 y 31 destacan en rojo.
+   El 25 conserva su aspecto habitual y no cambia ninguna regla de reserva. */
 .holiday-calendar-day {
   isolation: isolate;
   overflow: hidden;
-  border-color: #45b48a;
-  color: #f2fff9;
+  border-color: #d96f7d;
+  color: #fff5f4;
   background:
-    radial-gradient(circle at 90% 5%, rgba(113, 238, 177, 0.22), transparent 48%),
-    linear-gradient(155deg, #0b3024, #061b14 74%, #0c3827);
-  box-shadow: inset 0 -6px 15px rgba(27, 199, 119, 0.11), 0 0 0 1px rgba(58, 191, 133, 0.08);
+    radial-gradient(circle at 90% 5%, rgba(255, 181, 181, .20), transparent 53%),
+    linear-gradient(155deg, #a32e3e, #791d2d 74%, #601826);
+  box-shadow: inset 0 1px 0 rgba(255, 223, 223, .14), 0 5px 12px rgba(48, 10, 16, .12);
 }
 .holiday-calendar-day[aria-pressed="true"] {
-  border-color: #b8ffda;
-  background: linear-gradient(160deg, #1b6548, #0c3c2a);
-  box-shadow: inset 0 0 0 2px #9affca, 0 0 19px rgba(83, 232, 156, 0.23);
+  border-color: #ffe3dc;
+  background: linear-gradient(150deg, #ca4754, #982939);
+  box-shadow: inset 0 0 0 2px #ffd6d3, 0 0 18px rgba(255, 160, 161, .26);
 }
 .holiday-calendar-day:focus-visible {
-  outline: 2px solid #b8ffda;
+  outline: 2px solid #ffe3dc;
   outline-offset: 3px;
 }
 
@@ -306,27 +307,9 @@
   outline-color: #ffe3dc;
 }
 @media (hover: hover) {
-  .december-specials--booking .december-specials__date--button:hover {
+  .december-specials--booking .december-specials__date--button:hover:not([aria-pressed="true"]) {
     border-color: #ffe1db;
     background: linear-gradient(145deg, #c73f50, #902637);
   }
 }
 
-/* Los mismos cuatro días en el calendario que se desliza: rojo, no verde.
-   El 25 y el resto de los días mantienen su apariencia de agenda habitual. */
-.holiday-calendar-day {
-  border-color: #d96f7d;
-  color: #fff5f4;
-  background:
-    radial-gradient(circle at 90% 5%, rgba(255, 181, 181, .20), transparent 53%),
-    linear-gradient(155deg, #a32e3e, #791d2d 74%, #601826);
-  box-shadow: inset 0 1px 0 rgba(255, 223, 223, .14), 0 5px 12px rgba(48, 10, 16, .12);
-}
-.holiday-calendar-day[aria-pressed="true"] {
-  border-color: #ffe3dc;
-  background: linear-gradient(150deg, #ca4754, #982939);
-  box-shadow: inset 0 0 0 2px #ffd6d3, 0 0 18px rgba(255, 160, 161, .26);
-}
-.holiday-calendar-day:focus-visible {
-  outline-color: #ffe3dc;
-}
