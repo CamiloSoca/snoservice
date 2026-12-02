@@ -102,6 +102,7 @@
   background-size: contain, contain;
   background-repeat: no-repeat, no-repeat;
   mask-image: linear-gradient(to right, transparent, #000 30%);
+  transform-origin: 82% 8%;
 }
 
 .december-specials__intro {
@@ -414,6 +415,28 @@
   background:
     radial-gradient(ellipse at 74% 15%, rgba(87, 169, 112, .17), transparent 58%),
     linear-gradient(to bottom, rgba(2, 21, 14, .02) 0%, rgba(3, 25, 18, .12) 48%, rgba(1, 12, 10, .38) 100%),
-    url('/december-forest.svg') center center / cover no-repeat,
+    url('/december-forest.svg') center 12% / cover no-repeat,
     radial-gradient(ellipse at 50% 18%, #13503b, #0a3025 52%, #061a15 100%);
+}
+
+/* Brisa en el adorno: balanceo liviano del lazo, las ramas y la esfera.
+   Solo la campaña de portada; jamás animar la agenda ni sus controles. */
+@media (prefers-reduced-motion: no-preference) {
+  .december-specials:not(.december-specials--booking) .december-specials__art {
+    animation: decemberGarlandBreeze 8.4s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+@keyframes decemberGarlandBreeze {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  26% { transform: rotate(1.35deg) translate3d(1px, -1px, 0); }
+  53% { transform: rotate(-.75deg) translate3d(-1px, .6px, 0); }
+  78% { transform: rotate(.45deg) translate3d(.4px, -.5px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .december-specials:not(.december-specials--booking) .december-specials__art {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
 }
