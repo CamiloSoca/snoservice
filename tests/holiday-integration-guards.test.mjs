@@ -31,5 +31,24 @@ test('calendar monthly prepaid use requires staff and same paid month',()=>{
   assert.match(rpc,/period_month=date_trunc\('month',v_date\)::date/);
   assert.match(rpc,/v_used>=v_period\.included_cuts/);
   assert.match(rpc,/special_appointment_id/);
-  assert.match(read('components/AgendaCalendar.tsx'),/isSpecialDate\(date\)\)return \[\]/);
+  assert.match(read('components/AgendaCalendar.tsx'),/isSpecialDate\\(date\\) \\|\\| holidays\\[date\\]\\)return \\[\\]/);
+});
+
+test('shop holidays block new reservations, fixed recurrence and display closures',()=>{
+  const publicRoute=read('app/api/public/booking/route.ts');
+  const publicClient=read('components/BookingClient.tsx');
+  const privateRoute=read('app/api/agenda/fixed/route.ts');
+  const calendar=read('components/AgendaCalendar.tsx');
+  const policy=read('security/production/31_shop_holidays_closure.sql');
+  assert.match(publicRoute,/from\('shop_holidays'\)/);
+  assert.match(publicRoute,/!holidays\[iso\]/);
+  assert.match(publicRoute,/status:409/);
+  assert.match(publicClient,/disabled=\{isClosedHoliday\}/);
+  assert.match(publicClient,/Cerrado/);
+  assert.match(privateRoute,/holidays/);
+  assert.match(calendar,/holidays\[date\]/);
+  assert.match(policy,/trg_guard_shop_holiday_appointment/);
+  assert.match(policy,/trg_guard_shop_holiday_fixed_monthly/);
+  assert.match(policy,/2026-12-25/);
+  assert.match(policy,/2027-01-01/);
 });
