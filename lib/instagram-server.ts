@@ -288,26 +288,97 @@ async function fetchInstagramFeed(): Promise<InstagramPost[]> {
   return posts;
 }
 
-export async function getPublicInstagramFeed(): Promise<InstagramPost[]> {
-  if (feedCache && feedCache.shop === SHOP_UUID && feedCache.expires > Date.now()) {
-    return feedCache.posts;
-  }
-  if (pendingFeed) return pendingFeed;
-  pendingFeed = (async () => {
+// El caché compartido en Supabase sobrevive a cold starts y distintas instancias
+// de Vercel. Guardar exclusivamente publicaciones públicas, nunca los tokens.
+const SHARED_FRESH_MS = 20 * 60 * 1000;
+const RETRY_AFTER_MS = 2 * 60 * 1000;
+type SavedFeed = {posts:InstagramPost[];fetchedAt:number;checkedAt:number};
+
+function validatedPosts(value:unknown):InstagramPost[] {
+  if(!Array.isArray(value))return [];
+  return value.slice(0,12).flatMap((item):InstagramPost[]=>{
+    if(!item || typeof item !== 'object')return [];
+    const post=item as Record<string,unknown>;
+    if(typeof post.id!=='string'||post.id.length>120||
+      !isPublicHttpsUrl(post.imageUrl)||!isPublicHttpsUrl(post.permalink))return [];
+    const hostname=new URL(post.permalink).hostname;
+    if(hostname!=='www.instagram.com'&&hostname!=='instagram.com')return [];
+    return [{
+      id:post.id,imageUrl:post.imageUrl,permalink:post.permalink,
+      caption:typeof post.caption==='string'?post.caption.slice(0,180):'Publicación de 13 Cut',
+      isVideo:post.isVideo===true,
+      likeCount:typeof post.likeCount==='number'&&Number.isFinite(post.likeCount)&&post.likeCount>=0
+        ?Math.trunc(post.likeCount):null,
+    }];
+  });
+}
+
+async function readSavedFeed():Promise<SavedFeed|null>{
+  const {data,error}=await getSupabaseServer().from('instagram_feed_cache')
+    .select('posts,fetched_at,checked_at').eq('shop_id',SHOP_UUID).maybeSingle();
+  if(error)throw new Error('IG_FEED_CACHE_READ');
+  if(!data)return null;
+  return {
+    posts:validatedPosts(data.posts),
+    fetchedAt:data.fetched_at?Date.parse(data.fetched_at)||0:0,
+    checkedAt:data.checked_at?Date.parse(data.checked_at)||0:0,
+  };
+}
+
+export async function refreshInstagramFeedCache():Promise<InstagramPost[]> {
+  if(pendingFeed)return pendingFeed;
+  pendingFeed=(async()=>{
+    let previous:SavedFeed|null=null;
     try {
-      const posts = await fetchInstagramFeed();
-      feedCache = {
-        shop: SHOP_UUID, posts,
-        expires: Date.now() + (posts.length ? CACHE_MS : EMPTY_CACHE_MS),
-      };
+      const db=getSupabaseServer();
+      // El UPDATE condicional es un lock barato entre distintas funciones.
+      // Meta puede tardar; reservar el intento durante dos minutos.
+      const {data:claimed,error:claimError}=await db.from('instagram_feed_cache')
+        .update({checked_at:new Date().toISOString()})
+        .eq('shop_id',SHOP_UUID)
+        .lt('checked_at',new Date(Date.now()-RETRY_AFTER_MS).toISOString())
+        .select('shop_id').maybeSingle();
+      if(claimError)throw new Error('IG_FEED_CACHE_CLAIM');
+      if(!claimed)return (await readSavedFeed())?.posts||[];
+      previous=await readSavedFeed();
+      const posts=await fetchInstagramFeed();
+      // Si Meta devolvió cero posts/error, conservar fotos anteriores.
+      if(!posts.length)return previous?.posts||[];
+      const {error:saveError}=await db.from('instagram_feed_cache')
+        .update({posts,fetched_at:new Date().toISOString()})
+        .eq('shop_id',SHOP_UUID);
+      if(saveError)console.warn('INSTAGRAM_CACHE_WRITE_ERROR');
+      feedCache={shop:SHOP_UUID,posts,expires:Date.now()+CACHE_MS};
       return posts;
-    } catch (error) {
-      console.warn('INSTAGRAM_PUBLIC_FEED_ERROR', safeInstagramErrorCode(error));
-      // Nunca cortar la página pública si Meta o su autorización fallan.
-      const posts = feedCache?.shop === SHOP_UUID ? feedCache.posts : [];
-      feedCache = { shop: SHOP_UUID, posts, expires: Date.now() + EMPTY_CACHE_MS };
-      return posts;
+    }catch(error){
+      console.warn('INSTAGRAM_PUBLIC_FEED_ERROR',safeInstagramErrorCode(error));
+      return previous?.posts||(await readSavedFeed().catch(()=>null))?.posts||[];
     }
   })();
-  try { return await pendingFeed; } finally { pendingFeed = null; }
+  try{return await pendingFeed;}finally{pendingFeed=null;}
+}
+
+// Lectura rápida de Supabase. Si hay fotos guardadas, jamás esperar a Meta:
+// la ruta agenda la renovación después de enviar la respuesta al navegador.
+export async function getPublicInstagramSnapshot():Promise<{
+  posts:InstagramPost[];refreshInBackground:boolean;
+}>{
+  if(feedCache?.shop===SHOP_UUID && feedCache.expires>Date.now())
+    return {posts:feedCache.posts,refreshInBackground:false};
+  const saved=await readSavedFeed();
+  if(saved?.posts.length){
+    feedCache={shop:SHOP_UUID,posts:saved.posts,expires:Date.now()+EMPTY_CACHE_MS};
+    return {
+      posts:saved.posts,
+      refreshInBackground:Date.now()-saved.fetchedAt>SHARED_FRESH_MS &&
+        Date.now()-saved.checkedAt>RETRY_AFTER_MS,
+    };
+  }
+  // Primera carga sin cache persistido: una sola función intenta Meta.
+  const posts=await refreshInstagramFeedCache();
+  return {posts,refreshInBackground:false};
+}
+
+export async function getPublicInstagramFeed():Promise<InstagramPost[]>{
+  return (await getPublicInstagramSnapshot()).posts;
 }
