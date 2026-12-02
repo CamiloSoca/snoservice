@@ -460,3 +460,99 @@
     top: 0;
   }
 }
+
+
+/* Detalles navideños de portada: sin imágenes pesadas ni eventos táctiles. */
+.holiday-ornaments {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: clamp(.5rem, 2.5vw, 2rem);
+  width: 8rem;
+  height: 6.2rem;
+  pointer-events: none;
+  opacity: .9;
+}
+.holiday-hanger {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  background: linear-gradient(#c9a768, #f1dab0 65%, #9e7948);
+  transform-origin: top center;
+}
+.holiday-hanger--one {left: 23%;height: 2.1rem;}
+.holiday-hanger--two {left: 60%;height: 1.15rem;animation-delay: -2.1s;}
+.holiday-hanger--three {left: 85%;height: 2.65rem;animation-delay: -3.8s;}
+.holiday-ball {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: -14px;
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,224,168,.7);
+  background:
+    radial-gradient(circle at 29% 22%, rgba(255,255,239,.95), transparent 22%),
+    radial-gradient(circle at 28% 29%, rgba(255,224,151,.6), transparent 49%),
+    linear-gradient(140deg, #fff0bd 0%, #d9a14c 28%, #82521d 72%, #f5cc76 100%);
+  box-shadow: inset -4px -5px 7px rgba(48,25,7,.42), inset 2px 2px 4px rgba(255,240,181,.45), 0 7px 12px rgba(0,0,0,.28);
+}
+.holiday-ball::before {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 5px;
+  border: 1px solid #f4d4a0;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(100deg, #79541f, #f6d89a, #a87836);
+  content: '';
+}
+.holiday-ball--wine {
+  left: -17px;
+  width: 34px;
+  height: 34px;
+  border-color: #eec1a6;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255,241,231,.85), transparent 23%),
+    radial-gradient(circle at 28% 23%, rgba(255,144,140,.4), transparent 49%),
+    linear-gradient(145deg, #d7626c, #9f263b 38%, #4f1027 78%, #bf5364);
+  box-shadow: inset -5px -6px 9px rgba(32,4,17,.5), inset 2px 2px 4px rgba(255,231,221,.25), 0 7px 12px rgba(0,0,0,.3);
+}
+.holiday-ball--wine::before {left: calc(50% - 5px);}
+.holiday-ball--gold-small {left: -11px;width: 22px;height: 22px;}
+.holiday-ball--gold-small::before {left: calc(50% - 5px);}
+.holiday-candy {
+  position: absolute;
+  top: -.4rem;
+  right: .5rem;
+  width: 3rem;
+  pointer-events: none;
+  opacity: .8;
+  transform: rotate(15deg);
+  filter: drop-shadow(0 4px 3px rgba(0,0,0,.14));
+}
+.holiday-candy svg {display:block;width:100%;height:auto;}
+.holiday-gallery-trim {
+  position: absolute;
+  z-index: 12;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(226,181,99,.68) 35%, rgba(156,40,62,.66) 63%, transparent);
+}
+@media (max-width: 39.99rem) {
+  .holiday-ornaments {width: 6rem;transform: scale(.82);transform-origin: top right;opacity:.75;}
+  .holiday-candy {right: 0;top: .25rem;width: 2.5rem;opacity:.76;}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-hanger {animation: holidayBreeze 9s ease-in-out infinite;}
+}
+@keyframes holidayBreeze {
+  0%,100% {transform:rotate(-2deg);}
+  50% {transform:rotate(2.4deg);}
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-hanger {animation:none;}
+}
