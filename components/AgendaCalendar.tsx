@@ -7,6 +7,7 @@ import AppointmentDetailModal, {type AppointmentActionResult} from '@/components
 import type {OnSitePaymentMethod} from '@/lib/payment-method';
 import {monthlyExtraPaymentDue} from '@/lib/fixed-monthly-notice';
 import {isSpecialDate} from '@/lib/december-specials';
+import {withConfirmedClosures} from '@/lib/shop-holidays';
 import {
   agendaDayAppointments, appointmentStartMinute, calendarWeekDays,
   moveCalendarDay, readableDay, readableWeek, todayInMontevideo, bookingDateLabel,
@@ -94,7 +95,7 @@ export default function AgendaCalendar({
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string>('');
   const [fixedRules,setFixedRules]=useState<FixedRule[]>([]);
-  const [holidays,setHolidays]=useState<Record<string,string>>({});
+  const [holidays,setHolidays]=useState<Record<string,string>>(()=>withConfirmedClosures());
   const [completedFixed,setCompletedFixed]=useState<FixedCompleted[]>([]);
   const [fixedPeriods,setFixedPeriods]=useState<FixedPeriod[]>([]);
   const [fixedError,setFixedError]=useState('');
@@ -110,8 +111,8 @@ export default function AgendaCalendar({
         if(!response.ok)throw new Error(json.error||'No se pudieron actualizar los fijos.');
         if(alive){
           setFixedRules(Array.isArray(json.items)?json.items:[]);
-          setHolidays(json.holidays && typeof json.holidays==='object' && !Array.isArray(json.holidays)
-            ? json.holidays : {});
+          setHolidays(withConfirmedClosures(json.holidays && typeof json.holidays==='object' && !Array.isArray(json.holidays)
+            ? json.holidays : {}));
           setCompletedFixed(Array.isArray(json.completed)?json.completed:[]);
           setFixedPeriods(Array.isArray(json.periods)?json.periods:[]);
           setFixedError('');
