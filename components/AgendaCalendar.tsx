@@ -94,6 +94,7 @@ export default function AgendaCalendar({
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string>('');
   const [fixedRules,setFixedRules]=useState<FixedRule[]>([]);
+  const [holidays,setHolidays]=useState<Record<string,string>>({});
   const [completedFixed,setCompletedFixed]=useState<FixedCompleted[]>([]);
   const [fixedPeriods,setFixedPeriods]=useState<FixedPeriod[]>([]);
   const [fixedError,setFixedError]=useState('');
@@ -109,6 +110,8 @@ export default function AgendaCalendar({
         if(!response.ok)throw new Error(json.error||'No se pudieron actualizar los fijos.');
         if(alive){
           setFixedRules(Array.isArray(json.items)?json.items:[]);
+          setHolidays(json.holidays && typeof json.holidays==='object' && !Array.isArray(json.holidays)
+            ? json.holidays : {});
           setCompletedFixed(Array.isArray(json.completed)?json.completed:[]);
           setFixedPeriods(Array.isArray(json.periods)?json.periods:[]);
           setFixedError('');
@@ -152,7 +155,7 @@ export default function AgendaCalendar({
     displayedDates.flatMap(date=>{
       // Las cuatro jornadas son excepciones: los fijos semanales se
       // mantienen en su contrato, pero NO generan ocurrencias en agenda.
-      if(isSpecialDate(date))return [];
+      if(isSpecialDate(date) || holidays[date])return [];
       const day=new Date(date+'T00:00:00Z');
       if(Number.isNaN(day.getTime()))return [];
       const weekday=day.getUTCDay();
@@ -185,7 +188,7 @@ export default function AgendaCalendar({
           };
         });
     })
-  ),[displayedDates,fixedRules,barbers,completedFixed,fixedPeriods]);
+  ),[displayedDates,fixedRules,barbers,completedFixed,fixedPeriods,holidays]);
   const agendaEntries=useMemo(()=>[...ownAppointments,...fixedEvents],[ownAppointments,fixedEvents]);
   const calendarAppointments = useMemo(() => (
     displayedDates.flatMap(date => agendaDayAppointments(agendaEntries, date))
@@ -351,6 +354,11 @@ export default function AgendaCalendar({
         </button>
       </div>
 
+      {view==='dia' && holidays[selectedDate] && (
+        <p role="status" className="mx-3 mt-3 rounded-xl border border-rose-700/50 bg-rose-950/50 px-4 py-3 text-sm font-bold text-rose-200">
+          Cerrado por feriado · {holidays[selectedDate]}. No se generan turnos fijos ni nuevas reservas.
+        </p>
+      )}
       {fixedError && <p role="alert" className="mx-3 mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{fixedError}</p>}
       {actionFeedback && (
         <div role="status" className="mx-3 mt-3 flex items-start justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-3 text-sm text-emerald-200">
@@ -485,7 +493,7 @@ export default function AgendaCalendar({
                   onClick={() => {setSelectedDate(date);setView('dia');setSelectedAppointmentId(null);}}
                   className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-zinc-900">
                   <span className="text-sm font-extrabold text-zinc-200">
-                    {readableDay(date)} {date === today && <span className="ml-1 text-xs font-bold text-emerald-400">hoy</span>}
+                    {readableDay(date)} {holidays[date] && <span className="ml-2 text-xs font-bold text-rose-300">· Cerrado por feriado</span>} {date === today && <span className="ml-1 text-xs font-bold text-emerald-400">hoy</span>}
                   </span>
                   <span className="text-xs font-medium text-zinc-400">
                     {items.length ? String(items.length) + ' turnos' : 'Sin turnos'} →
