@@ -21,6 +21,7 @@ test('el endpoint sirve una copia persistida y refresca sin bloquear al cliente'
   assert.match(server,/\.lt\('checked_at',new Date/);
   assert.match(server,/if\(!posts\.length\)return previous\?\.posts\|\|\[\]/);
   assert.match(server,/refreshInBackground/);
+  assert.match(api,/await connection\(\)/);
   assert.match(api,/after\(async\(\)=>\{await refreshInstagramFeedCache\(\);\}\)/);
   assert.match(api,/stale-while-revalidate/);
   assert.doesNotMatch(api,/access_token|client_email|client_phone/);
