@@ -313,3 +313,93 @@
   }
 }
 
+
+
+/* Campaña navideña: rojo vino con luz y profundidad sobre los paneles verdes.
+   Se aplica a las mismas cuatro fechas de portada y agenda; no cambia reservas. */
+.december-specials,
+.holiday-calendar-day {
+  --holiday-red-surface:
+    radial-gradient(ellipse at 10% 0%, rgba(255, 191, 198, .42), transparent 57%),
+    radial-gradient(ellipse at 90% 100%, rgba(31, 3, 16, .54), transparent 62%),
+    linear-gradient(153deg, #b33b50 0%, #872639 45%, #501324 100%);
+  --holiday-red-selected:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 202, 209, .54), transparent 60%),
+    linear-gradient(151deg, #d34c5c 0%, #9f3043 45%, #6e1c30 100%);
+  --holiday-red-shadow:
+    inset 0 1px 0 rgba(255, 228, 231, .27),
+    inset 0 -8px 15px rgba(31, 4, 16, .22),
+    0 7px 17px rgba(24, 3, 12, .20);
+}
+
+/* Cuatro tarjetas de la PORTADA: degradado rojo, marco suave y profundidad. */
+.december-specials:not(.december-specials--booking) .december-specials__date {
+  border-color: #bd6476;
+  border-top-color: #f1a4af;
+  color: #ffe7ea;
+  background: var(--holiday-red-surface);
+  box-shadow: var(--holiday-red-shadow);
+}
+.december-specials:not(.december-specials--booking) .december-specials__date .december-specials__hours {
+  color: #ffe1e6;
+}
+.december-specials:not(.december-specials--booking) .december-specials__date .december-specials__price {
+  border-color: rgba(255, 194, 203, .65);
+  color: #fff5f5;
+  background: linear-gradient(155deg, rgba(118, 24, 46, .87), rgba(63, 11, 29, .91));
+}
+.december-specials:not(.december-specials--booking) .december-specials__date:active {
+  border-color: #ffd5dc;
+  background: var(--holiday-red-selected);
+}
+@media (hover: hover) {
+  .december-specials:not(.december-specials--booking) .december-specials__date:hover {
+    border-color: #ffc0ca;
+    background: var(--holiday-red-selected);
+  }
+}
+
+/* Chips rojos de la barra superior «Jornadas especiales». */
+.december-specials--booking .december-specials__date-pill {
+  border-color: #eda0ab;
+  border-top-color: #ffccd2;
+  background: var(--holiday-red-surface);
+  box-shadow: var(--holiday-red-shadow);
+}
+
+/* Botones de fecha rápida dentro del panel verde «Fechas especiales». */
+.december-specials--booking .december-specials__date--button {
+  border-color: #d67c8c;
+  border-top-color: #ffc0c8;
+  background: var(--holiday-red-surface);
+  box-shadow: var(--holiday-red-shadow);
+}
+.december-specials--booking .december-specials__date--button[aria-pressed="true"] {
+  border-color: #ffe1e4;
+  background: var(--holiday-red-selected);
+  box-shadow: inset 0 0 0 2px #ffd1d8, 0 0 20px rgba(255, 151, 168, .26);
+}
+@media (hover: hover) {
+  .december-specials--booking .december-specials__date--button:hover:not([aria-pressed="true"]) {
+    border-color: #ffbfca;
+    background: var(--holiday-red-selected);
+  }
+}
+
+/* Calendario deslizante: las cuatro jornadas tienen el mismo degradado vino.
+   25 de diciembre y demás fechas conservan el tratamiento normal. */
+.holiday-calendar-day {
+  border-color: #d27b8b;
+  border-top-color: #f5aab3;
+  color: #fff4f5;
+  background: var(--holiday-red-surface);
+  box-shadow: var(--holiday-red-shadow);
+}
+.holiday-calendar-day[aria-pressed="true"] {
+  border-color: #ffe1e4;
+  background: var(--holiday-red-selected);
+  box-shadow: inset 0 0 0 2px #ffd1d8, 0 0 20px rgba(255, 151, 168, .26);
+}
+.holiday-calendar-day:focus-visible {
+  outline-color: #ffe1e4;
+}
