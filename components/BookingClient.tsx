@@ -41,7 +41,7 @@ import {resolvedHours} from '@/lib/weekly-hours';
 import {suggestEmailCorrection} from '@/lib/email-validation';
 import DecemberAccent from '@/components/DecemberAccent';
 import {fetchPublicBookingAvailability} from '@/lib/public-booking-availability';
-import {CONFIRMED_CLOSED_DATES, closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
+import {closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
 import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, specialSlotsForOffer, isSpecialDate, type SpecialDayAvailability} from '@/lib/december-specials';
 
 const BOOKING_COOLDOWN_MS = 60 * 1000;
