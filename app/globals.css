@@ -65,3 +65,156 @@
   touch-action: pan-x pan-y;
 }
 .ig-carousel-track::-webkit-scrollbar { display: none; }
+
+.december-specials {
+  --december-mint: #68eeb5;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(.875rem, 3.5vw, 2rem);
+  border: 1px solid #47b789;
+  border-top-color: #82e9b9;
+  border-radius: clamp(1.375rem, 4vw, 1.875rem);
+  color: #f5faf7;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 84% 3%, #0d3325, transparent 58%),
+    linear-gradient(155deg, #081913, #030c09 64%, #09271c);
+  box-shadow: inset 0 1px 14px #41e9a528, 0 3px 20px #0d80532e;
+}
+
+.december-specials__art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  width: min(54%, 24rem);
+  aspect-ratio: 660 / 470;
+  pointer-events: none;
+  background: url('/december-garland.png') top right / contain no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 30%);
+}
+
+.december-specials__intro {
+  margin-inline-start: clamp(0rem, 1.2vw, .75rem);
+}
+
+.december-specials__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--december-mint);
+  font-size: clamp(.6875rem, 2.6vw, .8125rem);
+  font-weight: 700;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+}
+
+.december-specials__title {
+  margin-block-start: .65rem;
+  font-size: clamp(1.5rem, 6.4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -.025em;
+}
+
+.december-specials__title em {
+  display: block;
+  color: var(--december-mint);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+}
+
+.december-specials__description {
+  max-width: min(38ch, 74%);
+  color: #dce9e2;
+  font-size: clamp(.875rem, 2.75vw, 1rem);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.december-specials__description::before {
+  display: block;
+  width: 2rem;
+  height: 2px;
+  margin-block: .65rem .5rem;
+  background: #d7ba77;
+  content: '';
+}
+
+.december-specials__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.5rem, 1.7vw, .875rem);
+  margin-block-start: clamp(.85rem, 2.4vw, 1.25rem);
+}
+
+.december-specials__date {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .17rem;
+  padding: .45rem .35rem;
+  border: 1px solid #429773;
+  border-radius: clamp(.875rem, 2.5vw, 1.25rem);
+  color: var(--december-mint);
+  background: linear-gradient(168deg, #0a271e, #04140e 65%, #0b3828);
+  box-shadow: inset 0 -6px 12px #30d99123;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.december-specials__date:focus-visible {
+  outline: 2px solid #c6ffe4;
+  outline-offset: 2px;
+}
+
+.december-specials__date:active {
+  border-color: #9ff8cf;
+  background: #164433;
+}
+
+.december-specials__day {
+  color: #f5faf7;
+  font-size: clamp(1.375rem, 4.7vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.december-specials__hours {
+  color: #c9e1d5;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.december-specials__price {
+  padding: .16rem .48rem;
+  border: 1px solid #3b906b;
+  border-radius: 999px;
+  color: #e4f9ee;
+  background: #0c2d21;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+@media (min-width: 40rem) {
+  .december-specials__dates {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .december-specials__date {
+    gap: .3rem;
+    padding-block: .65rem;
+  }
+}
+
+@media (hover: hover) {
+  .december-specials__date:hover {
+    border-color: #9ff8cf;
+    background: #164433;
+  }
+}
