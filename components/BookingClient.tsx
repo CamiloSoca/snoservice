@@ -962,7 +962,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               );
                             })}
                           </div>
-                         </section>
+                        </section>
                       )}
 
                       <div>
