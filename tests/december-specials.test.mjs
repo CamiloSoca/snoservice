@@ -7,6 +7,7 @@ import {allSpecialDates, isSpecialDate, specialDateForLabel, specialPrice,
 test('only the 4 approved 2026 dates at 13 CUT are special', () => {
   assert.deepEqual(allSpecialDates(), ['2026-12-23','2026-12-24','2026-12-30','2026-12-31']);
   assert.equal(isSpecialDate('2026-12-23', THIRTEEN_CUT_ID), true);
+  assert.equal(isSpecialDate('2026-12-25', THIRTEEN_CUT_ID), false); // Navidad es decorativa, no precio ni horario especial.
   assert.equal(isSpecialDate('2026-12-23', 'other-shop'), false);
   assert.equal(isSpecialDate('2027-12-23'), false);
   assert.equal(specialDateForLabel('Mié 23 Dic', new Date('2026-12-01T15:00:00Z')), '2026-12-23');
