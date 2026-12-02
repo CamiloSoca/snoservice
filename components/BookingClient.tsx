@@ -927,7 +927,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
 
                       {specialDaysInCalendar.length>0&&(
                         <section aria-label="Fechas especiales de diciembre"
-                          className="december-specials december-specials--compact">
+                          className="december-specials december-specials--compact december-specials--booking">
                           <div className="flex items-center gap-3">
                             <CalendarCheck aria-hidden="true" size={20} className="shrink-0 text-[var(--december-mint)]" />
                             <div>
@@ -951,8 +951,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                                   aria-pressed={isChosen}
                                   onClick={()=>{setSelectedDate(day.dateString);setSelectedTime(null);setFormError('');}}
                                   className="december-specials__date december-specials__date--button">
-                                  <span className="text-[13px] font-extrabold tabular-nums text-[#f5faf7]">{day.dayNumber} dic</span>
-                                  <span className="text-[11px] tabular-nums text-[var(--december-muted)]">
+                                  <span className="text-[13px] font-extrabold tabular-nums text-white">{day.dayNumber} dic</span>
+                                  <span className="text-[11px] tabular-nums text-rose-100">
                                     {closesLate?'07–24 h':'07–17 h'}
                                   </span>
                                   {!isPublished&&availabilityState==='ready'&&(

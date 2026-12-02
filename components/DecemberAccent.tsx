@@ -48,12 +48,19 @@ export default function DecemberAccent({compact=false}:{compact?:boolean}) {
   if (get('year')!=='2026' || get('month')!=='12') return null;
   if (!compact) return <DecemberSpecialsCard />;
 
-  return <aside aria-label="Jornadas de diciembre 2026" className="december-specials december-specials--compact">
-    <div className="flex items-center gap-3">
-      <CalendarCheck aria-hidden="true" size={20} className="shrink-0 text-[var(--december-mint)]" />
-      <div className="min-w-0">
+  return <aside aria-label="Jornadas de diciembre 2026" className="december-specials december-specials--compact december-specials--booking">
+    <div className="flex items-start gap-3">
+      <CalendarCheck aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-[var(--december-mint)]" />
+      <div className="min-w-0 flex-1">
         <p className="december-specials__eyebrow">Diciembre · 13 CUT</p>
-        <p className="mt-0.5 text-sm font-bold leading-snug">Jornadas especiales: 23, 24, 30 y 31</p>
+        <p className="mt-1 text-sm font-bold leading-snug">Jornadas especiales</p>
+        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Días especiales: 23, 24, 30 y 31 de diciembre">
+          {allSpecialDates().map(date => (
+            <time key={date} dateTime={date} className="december-specials__date-pill">
+              {date.slice(-2)} dic
+            </time>
+          ))}
+        </div>
       </div>
     </div>
   </aside>;
