@@ -48,7 +48,10 @@ test('trabajos de la cuenta profesional antes del equipo y fotos de barberos opc
   assert.match(carousel, /slides\.map/);
   assert.match(carousel, /post\.likeCount\.toLocaleString\('es-UY'\)/);
   assert.match(carousel, /snap-x snap-mandatory/);
-  assert.match(carousel, /IntersectionObserver/);
+  // Las publicaciones se piden al montar y se muestran desde caché inmediatamente.
+  assert.match(carousel, /previouslyLoadedPosts/);
+  assert.match(carousel, /fetch\('\/api\/public\/instagram'/);
+  assert.doesNotMatch(carousel, /new IntersectionObserver/);
   assert.match(carousel, /loading="lazy"/);
   assert.match(carousel, /resolveLoopIndex/);
   assert.match(carousel, /shopName/);
