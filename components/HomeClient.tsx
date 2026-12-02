@@ -174,6 +174,11 @@ export default function HomeClient({initialShop,featuredRetail}: {
           </div>
         </header>
 
+        {/* En diciembre la campaña es lo primero que ve el cliente, antes del local y la reserva general. */}
+        <section aria-label="Jornadas especiales de diciembre" className="mx-auto max-w-5xl px-4 pt-4 sm:pt-5">
+          <DecemberAccent />
+        </section>
+
         {/* HERO BANNER */}
         <section className="max-w-5xl mx-auto px-4 pt-4 sm:pt-5">
           <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#111613] text-white shadow-[0_24px_65px_rgba(0,0,0,0.20)]">
@@ -183,7 +188,6 @@ export default function HomeClient({initialShop,featuredRetail}: {
                   src={bannerUrl}
                   alt={shopConfig.name}
                   fill
-                  preload
                   sizes="(max-width: 640px) 100vw, 1024px"
                   quality={72}
                   className="object-cover object-center opacity-75"
@@ -222,8 +226,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
           </div>
         </section>
 
-        <div className="mx-auto max-w-5xl space-y-3 px-4 pt-3">
-          <DecemberAccent />
+        <div className="mx-auto max-w-5xl px-4 pt-3">
           <div className="flex sm:justify-end">
             <Link
               href="/agendar"
