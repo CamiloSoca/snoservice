@@ -63,6 +63,12 @@ export async function GET() {
       .select('barber_id,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates')
       .eq('shop_id',SHOP_UUID).eq('active',true);
     if(fixedErr)return NextResponse.json({error:'No se pudo consultar agenda fija.'},{status:503});
+    // Cierres excepcionales definidos en BD: no depender del horario semanal.
+    const {data:holidayRows,error:holidaysError}=await supabase.from('shop_holidays')
+      .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true);
+    if(holidaysError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503});
+    const holidays:Record<string,string>=Object.fromEntries(
+      (holidayRows||[]).map(row=>[row.holiday_date,row.name]));
     const specialDays=await readPublishedSpecialDays();
     const visibleDays=businessDayOptions(new Date(),30);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Montevideo',
@@ -72,7 +78,7 @@ export async function GET() {
     const startUtc=Date.parse(todayISO+'T00:00:00Z');
     const fixedSlots=(fixed||[]).flatMap(f=>visibleDays.flatMap((day,index)=>{
       const iso=new Date(startUtc+index*86400000).toISOString().slice(0,10);
-      return specialDays[iso as keyof typeof specialDays]?.state !== 'active' &&
+      return !holidays[iso] && specialDays[iso as keyof typeof specialDays]?.state !== 'active' &&
         f.weekday===day.dayOfWeek && iso>=f.start_date && (!f.end_date||iso<=f.end_date)
         && !(f.skipped_dates||[]).includes(iso)
         ? [{barberId:f.barber_id,dateString:day.dateString,timeSlot:f.time_slot,
@@ -88,7 +94,7 @@ export async function GET() {
       status: apt.status || 'confirmado',
     }));
 
-    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots], specialDays }, {
+    return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots], specialDays, holidays }, {
       headers: {'Cache-Control': 'private, no-store'},
     });
   } catch {
@@ -140,6 +146,17 @@ export async function POST(request: Request) {
 
     const specialDate=specialDateForLabel(cleanDate);
     const supabase = getSupabaseServer();
+    // Antes de consultar precios o guardar, rechazar feriados de la barbería.
+    // La base vuelve a validar en la transacción de inserción.
+    const requestedDay=businessDayOptions(new Date(),45)
+      .find(day=>day.dateString===cleanDate);
+    if(requestedDay?.serviceDate){
+      const {data:holiday,error:holidayError}=await supabase.from('shop_holidays')
+        .select('name').eq('shop_id',SHOP_UUID)
+        .eq('holiday_date',requestedDay.serviceDate).eq('is_closed',true).maybeSingle();
+      if(holidayError)return NextResponse.json({error:'No se pudo verificar si la barbería abre ese día.'},{status:503});
+      if(holiday)return NextResponse.json({error:'La barbería está cerrada por feriado: '+holiday.name+'. Elegí otro día.'},{status:409});
+    }
 
     const [{ data: serviceRow, error: srvErr }, { data: barberRow, error: brbErr },
       {data: shopRow, error: shopErr}] =
@@ -296,6 +313,9 @@ export async function POST(request: Request) {
 
     const inserted = insertedRaw as {id:string;code:string;created_at:string} | null;
 
+    if (insertErr?.code === '23514' && insertErr.message?.includes('cerrada por feriado')) {
+      return NextResponse.json({error:'La barbería está cerrada por feriado. Elegí otra fecha.'},{status:409});
+    }
     if (insertErr?.code === '23505' || insertErr?.code === '23P01') {
       // La restricción SQL es la última defensa contra reservas simultáneas.
       return NextResponse.json(
