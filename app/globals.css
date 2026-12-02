@@ -257,3 +257,76 @@
   outline: 2px solid #b8ffda;
   outline-offset: 3px;
 }
+
+/* Reserva: panel verde continuo, fechas en rojo navideño (23, 24, 30 y 31).
+   Solo afecta a los bloques compactos de agenda; la portada conserva su diseño. */
+.december-specials--booking {
+  --december-mint: #c1ffdb;
+  --december-muted: #e4f7ea;
+  border-color: #60d6a2;
+  border-top-color: #9df2bf;
+  color: #fff;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(103, 242, 165, .21), transparent 56%),
+    linear-gradient(150deg, #0b6445 0%, #0a5139 52%, #08442f 100%);
+  box-shadow: inset 0 1px 0 rgba(212, 255, 229, .16), 0 9px 28px rgba(0, 77, 45, .18);
+}
+
+.december-specials__date-pill {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  padding: .3rem .65rem;
+  border: 1px solid #e47e86;
+  border-radius: 999px;
+  color: #fff5f4;
+  background: linear-gradient(155deg, #a83242, #79202d);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 218, .18), 0 3px 9px rgba(55, 12, 19, .16);
+  font-size: .75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+/* Chips de selección rápida dentro del panel verde de Fecha y hora. */
+.december-specials--booking .december-specials__date--button {
+  border-color: #d96f7d;
+  color: #fff;
+  background: linear-gradient(150deg, #a32e3e 0%, #7c202f 75%, #671b29 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 223, 223, .14), 0 5px 12px rgba(48, 10, 16, .14);
+}
+.december-specials--booking .december-specials__date--button[aria-pressed="true"] {
+  border-color: #ffe3dc;
+  background: linear-gradient(145deg, #ca4754, #982939);
+  box-shadow: inset 0 0 0 2px #ffd6d3, 0 0 17px rgba(255, 160, 161, .28);
+}
+.december-specials--booking .december-specials__date--button:focus-visible {
+  outline-color: #ffe3dc;
+}
+@media (hover: hover) {
+  .december-specials--booking .december-specials__date--button:hover {
+    border-color: #ffe1db;
+    background: linear-gradient(145deg, #c73f50, #902637);
+  }
+}
+
+/* Los mismos cuatro días en el calendario que se desliza: rojo, no verde.
+   El 25 y el resto de los días mantienen su apariencia de agenda habitual. */
+.holiday-calendar-day {
+  border-color: #d96f7d;
+  color: #fff5f4;
+  background:
+    radial-gradient(circle at 90% 5%, rgba(255, 181, 181, .20), transparent 53%),
+    linear-gradient(155deg, #a32e3e, #791d2d 74%, #601826);
+  box-shadow: inset 0 1px 0 rgba(255, 223, 223, .14), 0 5px 12px rgba(48, 10, 16, .12);
+}
+.holiday-calendar-day[aria-pressed="true"] {
+  border-color: #ffe3dc;
+  background: linear-gradient(150deg, #ca4754, #982939);
+  box-shadow: inset 0 0 0 2px #ffd6d3, 0 0 18px rgba(255, 160, 161, .26);
+}
+.holiday-calendar-day:focus-visible {
+  outline-color: #ffe3dc;
+}
