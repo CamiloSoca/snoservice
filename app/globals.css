@@ -440,3 +440,27 @@
     will-change: auto;
   }
 }
+
+/* Mobile: forest must live ABOVE the 2x2 date cards.
+   Desktop keeps the original full-height layered scene.
+   Dedicated small SVG avoids browser-specific cover cropping on iPhone. */
+@media (max-width: 39.99rem) {
+  .december-specials:not(.december-specials--booking) {
+    background:
+      radial-gradient(ellipse at 83% 8%, rgba(83, 175, 114, .16), transparent 58%),
+      linear-gradient(154deg, #0b3629 0%, #0a4533 43%, #082b22 69%, #061e18 100%);
+  }
+
+  .december-specials:not(.december-specials--booking)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(22rem, 54%);
+    z-index: -1;
+    pointer-events: none;
+    background: url('/december-forest-mobile.svg') center top / 100% 100% no-repeat;
+    opacity: .94;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 100%);
+  }
+}
