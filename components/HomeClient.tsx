@@ -11,6 +11,7 @@ import type {PublicRetailProduct} from '@/lib/server-public-retail';
 import {seedPublicShopData} from '@/lib/public-shop-data';
 import ShopInfoCards from '@/components/ShopInfoCards';
 import DecemberAccent from '@/components/DecemberAccent';
+import {HolidayOrnaments,HolidayCandyCane} from '@/components/HolidayDetails';
 import {
   MapPin,
   Sun,
@@ -197,6 +198,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
               )}
               <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-zinc-950/35" />
             </div>
+            <HolidayOrnaments />
 
             <div className="relative flex min-h-[160px] items-center p-5 sm:min-h-[240px] sm:p-9">
               <div className="flex items-center gap-4 sm:gap-6">
@@ -247,7 +249,8 @@ export default function HomeClient({initialShop,featuredRetail}: {
 
         {/* EQUIPO: tarjetas breves, foto real o inicial */}
         <section id="equipo" className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-6" aria-labelledby="equipo-title">
-          <div className="mb-4">
+          <div className="relative mb-4 pr-12">
+            <HolidayCandyCane />
             <span className={['mb-1.5 block text-[10px] font-bold uppercase tracking-[0.18em]', isDark ? 'text-emerald-400/90' : 'text-emerald-700'].join(' ')}>Elegí tu barbero</span>
             <h2 id="equipo-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">Nuestro equipo</h2>
             <p className={['mt-1 text-xs sm:text-sm', isDark ? 'text-zinc-400' : 'text-zinc-500'].join(' ')}>Conocé a tu barbero y reservá</p>
