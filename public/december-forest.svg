@@ -22,51 +22,51 @@
   </symbol>
   </defs>
   <g mask="url(#fade)">
-  <g fill="url(#farPine)" opacity=".28"><use href="#fir" x="-0.6" y="662.4" width="200.7" height="282.3" transform="translate(-0.6 662.4) scale(1.57) translate(0.6 -662.4)" />
-<use href="#fir" x="90.9" y="740.5" width="211.3" height="297.2" transform="translate(90.9 740.5) scale(1.65) translate(-90.9 -740.5)" />
-<use href="#fir" x="238.0" y="726.6" width="111.9" height="157.4" transform="translate(238.0 726.6) scale(0.87) translate(-238 -726.6)" />
-<use href="#fir" x="436.0" y="662.1" width="200.9" height="282.5" transform="translate(436.0 662.1) scale(1.57) translate(-436 -662.1)" />
-<use href="#fir" x="543.6" y="660.0" width="108.3" height="152.2" transform="translate(543.6 660.0) scale(0.85) translate(-543.6 -660)" />
-<use href="#fir" x="732.0" y="701.2" width="132.8" height="186.7" transform="translate(732.0 701.2) scale(1.04) translate(-732 -701.2)" />
-<use href="#fir" x="891.5" y="717.3" width="96.6" height="135.9" transform="translate(891.5 717.3) scale(0.76) translate(-891.5 -717.3)" />
-<use href="#fir" x="2.7" y="717.1" width="144.5" height="203.2" transform="translate(2.7 717.1) scale(1.13) translate(-2.7 -717.1)" />
-<use href="#fir" x="162.0" y="714.1" width="226.1" height="318.0" transform="translate(162.0 714.1) scale(1.77) translate(-162 -714.1)" />
-<use href="#fir" x="297.1" y="746.0" width="101.6" height="142.9" transform="translate(297.1 746.0) scale(0.79) translate(-297.1 -746)" />
-<use href="#fir" x="426.1" y="692.3" width="206.0" height="289.7" transform="translate(426.1 692.3) scale(1.61) translate(-426.1 -692.3)" />
-<use href="#fir" x="637.0" y="709.9" width="153.7" height="216.1" transform="translate(637.0 709.9) scale(1.20) translate(-637 -709.9)" />
-<use href="#fir" x="788.9" y="753.5" width="194.1" height="272.9" transform="translate(788.9 753.5) scale(1.52) translate(-788.9 -753.5)" />
-<use href="#fir" x="905.7" y="753.9" width="148.5" height="208.8" transform="translate(905.7 753.9) scale(1.16) translate(-905.7 -753.9)" />
-<use href="#fir" x="74.8" y="675.8" width="123.3" height="173.5" transform="translate(74.8 675.8) scale(0.96) translate(-74.8 -675.8)" />
-<use href="#fir" x="208.9" y="722.0" width="217.7" height="306.2" transform="translate(208.9 722.0) scale(1.70) translate(-208.9 -722)" /></g>
-  <g fill="url(#midPine)" opacity=".32"><use href="#fir" x="-68.0" y="940.6" width="302.5" height="425.4" transform="translate(-68.0 940.6) scale(2.36) translate(68 -940.6)" />
-<use href="#fir" x="107.7" y="864.3" width="120.2" height="169.1" transform="translate(107.7 864.3) scale(0.94) translate(-107.7 -864.3)" />
-<use href="#fir" x="295.6" y="902.7" width="195.8" height="275.4" transform="translate(295.6 902.7) scale(1.53) translate(-295.6 -902.7)" />
-<use href="#fir" x="448.8" y="856.5" width="152.2" height="214.1" transform="translate(448.8 856.5) scale(1.19) translate(-448.8 -856.5)" />
-<use href="#fir" x="540.8" y="850.6" width="211.1" height="296.9" transform="translate(540.8 850.6) scale(1.65) translate(-540.8 -850.6)" />
-<use href="#fir" x="743.3" y="957.7" width="152.9" height="215.1" transform="translate(743.3 957.7) scale(1.19) translate(-743.3 -957.7)" />
-<use href="#fir" x="872.8" y="929.5" width="204.4" height="287.4" transform="translate(872.8 929.5) scale(1.60) translate(-872.8 -929.5)" />
-<use href="#fir" x="9.3" y="866.0" width="232.0" height="326.3" transform="translate(9.3 866.0) scale(1.81) translate(-9.3 -866)" />
-<use href="#fir" x="136.7" y="898.4" width="192.1" height="270.2" transform="translate(136.7 898.4) scale(1.50) translate(-136.7 -898.4)" />
-<use href="#fir" x="290.1" y="974.1" width="287.7" height="404.6" transform="translate(290.1 974.1) scale(2.25) translate(-290.1 -974.1)" />
-<use href="#fir" x="429.5" y="848.6" width="168.6" height="237.1" transform="translate(429.5 848.6) scale(1.32) translate(-429.5 -848.6)" />
-<use href="#fir" x="628.4" y="915.2" width="291.6" height="410.1" transform="translate(628.4 915.2) scale(2.28) translate(-628.4 -915.2)" />
-<use href="#fir" x="763.4" y="898.2" width="229.6" height="322.9" transform="translate(763.4 898.2) scale(1.79) translate(-763.4 -898.2)" />
-<use href="#fir" x="900.7" y="903.5" width="259.3" height="364.6" transform="translate(900.7 903.5) scale(2.03) translate(-900.7 -903.5)" />
-<use href="#fir" x="67.5" y="937.5" width="173.9" height="244.5" transform="translate(67.5 937.5) scale(1.36) translate(-67.5 -937.5)" />
-<use href="#fir" x="205.4" y="907.5" width="163.5" height="229.9" transform="translate(205.4 907.5) scale(1.28) translate(-205.4 -907.5)" /></g>
-  <g fill="url(#nearPine)" opacity=".26"><use href="#fir" x="-29.5" y="1055.5" width="272.9" height="383.8" transform="translate(-29.5 1055.5) scale(2.13) translate(29.5 -1055.5)" />
-<use href="#fir" x="131.8" y="1067.7" width="155.1" height="218.1" transform="translate(131.8 1067.7) scale(1.21) translate(-131.8 -1067.7)" />
-<use href="#fir" x="253.0" y="1066.5" width="284.2" height="399.6" transform="translate(253.0 1066.5) scale(2.22) translate(-253 -1066.5)" />
-<use href="#fir" x="400.4" y="1078.1" width="232.6" height="327.2" transform="translate(400.4 1078.1) scale(1.82) translate(-400.4 -1078.1)" />
-<use href="#fir" x="543.2" y="1042.2" width="260.2" height="365.9" transform="translate(543.2 1042.2) scale(2.03) translate(-543.2 -1042.2)" />
-<use href="#fir" x="693.6" y="1017.0" width="169.4" height="238.2" transform="translate(693.6 1017.0) scale(1.32) translate(-693.6 -1017)" />
-<use href="#fir" x="893.7" y="1016.6" width="237.3" height="333.7" transform="translate(893.7 1016.6) scale(1.85) translate(-893.7 -1016.6)" />
-<use href="#fir" x="-12.1" y="1027.2" width="265.3" height="373.0" transform="translate(-12.1 1027.2) scale(2.07) translate(12.1 -1027.2)" />
-<use href="#fir" x="177.5" y="1086.7" width="169.7" height="238.7" transform="translate(177.5 1086.7) scale(1.33) translate(-177.5 -1086.7)" />
-<use href="#fir" x="325.2" y="1074.9" width="219.0" height="308.0" transform="translate(325.2 1074.9) scale(1.71) translate(-325.2 -1074.9)" />
-<use href="#fir" x="444.6" y="1072.9" width="207.0" height="291.1" transform="translate(444.6 1072.9) scale(1.62) translate(-444.6 -1072.9)" />
-<use href="#fir" x="588.7" y="1030.1" width="223.0" height="313.5" transform="translate(588.7 1030.1) scale(1.74) translate(-588.7 -1030.1)" />
-<use href="#fir" x="784.8" y="1033.6" width="315.3" height="443.5" transform="translate(784.8 1033.6) scale(2.46) translate(-784.8 -1033.6)" /></g></g>
+  <g fill="url(#farPine)" opacity=".28"><use href="#fir" x="-100.9" y="380.1" width="200.7" height="282.3"/>
+<use href="#fir" x="-14.8" y="443.3" width="211.3" height="297.2"/>
+<use href="#fir" x="182.1" y="569.2" width="111.9" height="157.4"/>
+<use href="#fir" x="335.6" y="379.6" width="200.9" height="282.5"/>
+<use href="#fir" x="489.5" y="507.8" width="108.3" height="152.2"/>
+<use href="#fir" x="665.6" y="514.5" width="132.8" height="186.7"/>
+<use href="#fir" x="843.2" y="581.4" width="96.6" height="135.9"/>
+<use href="#fir" x="-69.5" y="513.9" width="144.5" height="203.2"/>
+<use href="#fir" x="49.0" y="396.1" width="226.1" height="318.0"/>
+<use href="#fir" x="246.3" y="603.1" width="101.6" height="142.9"/>
+<use href="#fir" x="323.1" y="402.6" width="206.0" height="289.7"/>
+<use href="#fir" x="560.1" y="493.8" width="153.7" height="216.1"/>
+<use href="#fir" x="691.9" y="480.6" width="194.1" height="272.9"/>
+<use href="#fir" x="831.5" y="545.1" width="148.5" height="208.8"/>
+<use href="#fir" x="13.1" y="502.3" width="123.3" height="173.5"/>
+<use href="#fir" x="100.1" y="415.8" width="217.7" height="306.2"/></g>
+  <g fill="url(#midPine)" opacity=".32"><use href="#fir" x="-219.3" y="515.2" width="302.5" height="425.4"/>
+<use href="#fir" x="47.6" y="695.2" width="120.2" height="169.1"/>
+<use href="#fir" x="197.7" y="627.3" width="195.8" height="275.4"/>
+<use href="#fir" x="372.7" y="642.4" width="152.2" height="214.1"/>
+<use href="#fir" x="435.2" y="553.7" width="211.1" height="296.9"/>
+<use href="#fir" x="666.8" y="742.6" width="152.9" height="215.1"/>
+<use href="#fir" x="770.6" y="642.1" width="204.4" height="287.4"/>
+<use href="#fir" x="-106.7" y="539.7" width="232.0" height="326.3"/>
+<use href="#fir" x="40.6" y="628.2" width="192.1" height="270.2"/>
+<use href="#fir" x="146.3" y="569.5" width="287.7" height="404.6"/>
+<use href="#fir" x="345.2" y="611.5" width="168.6" height="237.1"/>
+<use href="#fir" x="482.6" y="505.1" width="291.6" height="410.1"/>
+<use href="#fir" x="648.6" y="575.3" width="229.6" height="322.9"/>
+<use href="#fir" x="771.1" y="538.9" width="259.3" height="364.6"/>
+<use href="#fir" x="-19.5" y="693.0" width="173.9" height="244.5"/>
+<use href="#fir" x="123.7" y="677.6" width="163.5" height="229.9"/></g>
+  <g fill="url(#nearPine)" opacity=".26"><use href="#fir" x="-165.9" y="671.7" width="272.9" height="383.8"/>
+<use href="#fir" x="54.3" y="849.6" width="155.1" height="218.1"/>
+<use href="#fir" x="110.9" y="666.9" width="284.2" height="399.6"/>
+<use href="#fir" x="284.1" y="750.9" width="232.6" height="327.2"/>
+<use href="#fir" x="413.1" y="676.3" width="260.2" height="365.9"/>
+<use href="#fir" x="608.9" y="778.8" width="169.4" height="238.2"/>
+<use href="#fir" x="775.1" y="682.9" width="237.3" height="333.7"/>
+<use href="#fir" x="-144.8" y="654.2" width="265.3" height="373.0"/>
+<use href="#fir" x="92.7" y="848.0" width="169.7" height="238.7"/>
+<use href="#fir" x="215.7" y="766.9" width="219.0" height="308.0"/>
+<use href="#fir" x="341.1" y="781.8" width="207.0" height="291.1"/>
+<use href="#fir" x="477.2" y="716.6" width="223.0" height="313.5"/>
+<use href="#fir" x="627.1" y="590.1" width="315.3" height="443.5"/></g></g>
   <ellipse cx="535" cy="752" rx="660" ry="145" fill="url(#haze)" opacity=".58"/>
   <ellipse cx="265" cy="950" rx="640" ry="158" fill="url(#haze)" opacity=".36"/>
   <path d="M0 930 C140 875 230 930 360 920 S670 872 900 928 V1080 H0Z" fill="#0a392e" opacity=".11"/>
