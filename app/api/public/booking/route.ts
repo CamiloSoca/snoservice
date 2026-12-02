@@ -18,6 +18,7 @@ import {resolvedHours} from '@/lib/weekly-hours';
 import {businessDayOptions} from '@/lib/appointment-rules';
 import {readPublishedSpecialDays} from '@/lib/special-booking-server';
 import {specialDateForLabel, canOfferSpecialSlot} from '@/lib/december-specials';
+import {closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
 
 // Los turnos se guardan como "Mié 21 Oct" (sin año), el mismo formato
 // generado por buildRealOpenDays. La agenda publica muestra los siguientes
@@ -67,8 +68,8 @@ export async function GET() {
     const {data:holidayRows,error:holidaysError}=await supabase.from('shop_holidays')
       .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true);
     if(holidaysError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503});
-    const holidays:Record<string,string>=Object.fromEntries(
-      (holidayRows||[]).map(row=>[row.holiday_date,row.name]));
+    const holidays=withConfirmedClosures(Object.fromEntries(
+      (holidayRows||[]).map(row=>[row.holiday_date,row.name])));
     const specialDays=await readPublishedSpecialDays();
     const visibleDays=businessDayOptions(new Date(),30);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Montevideo',
@@ -151,6 +152,8 @@ export async function POST(request: Request) {
     const requestedDay=businessDayOptions(new Date(),45)
       .find(day=>day.dateString===cleanDate);
     if(requestedDay?.serviceDate){
+      const knownClosure=closedHolidayName(requestedDay.serviceDate);
+      if(knownClosure)return NextResponse.json({error:'La barbería está cerrada por feriado: '+knownClosure+'. Elegí otro día.'},{status:409});
       const {data:holiday,error:holidayError}=await supabase.from('shop_holidays')
         .select('name').eq('shop_id',SHOP_UUID)
         .eq('holiday_date',requestedDay.serviceDate).eq('is_closed',true).maybeSingle();
