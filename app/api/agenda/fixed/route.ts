@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {getSupabaseServer,SHOP_UUID} from '@/lib/supabase-server';
 import {requireAdminSession,getBarberSession} from '@/lib/session';
+import {withConfirmedClosures} from '@/lib/shop-holidays';
 
 const headers={'Cache-Control':'private, no-store'};
 const iso=/^\d{4}-\d{2}-\d{2}$/;
@@ -34,8 +35,8 @@ export async function GET(request:Request){
    .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true)
    .gte('holiday_date',start).lte('holiday_date',end);
  if(holidayError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503,headers});
- const holidays:Record<string,string>=Object.fromEntries(
-   (holidayRows||[]).map(item=>[item.holiday_date,item.name]));
+ const holidays=withConfirmedClosures(Object.fromEntries(
+   (holidayRows||[]).map(item=>[item.holiday_date,item.name])));
  // No cargar toda la historia financiera: sólo los días abiertos en el calendario.
  const {data:charges,error:chargesError}=rows.length>0
   ? await db.from('manual_charges')
