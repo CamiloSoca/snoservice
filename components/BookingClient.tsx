@@ -113,6 +113,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   );
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
   const [specialDays,setSpecialDays]=useState<SpecialDayAvailability>(()=>pendingSpecialDays());
+  const [holidays,setHolidays]=useState<Record<string,string>>({});
   const [availabilityState, setAvailabilityState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
@@ -144,6 +145,16 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
     );
   }, [services, barbers, days]);
 
+  // Si una fecha deja de estar disponible por feriado, limpiar la selección.
+  useEffect(()=>{
+    const iso=days.find(day=>day.dateString===selectedDate)?.serviceDate;
+    if(iso && holidays[iso]){
+      setSelectedTime(null);
+      const next=days.find(day=>!day.serviceDate || !holidays[day.serviceDate]);
+      setSelectedDate(next?.dateString || '');
+    }
+  },[days,holidays,selectedDate]);
+
   // SNOSERVICE_PHONE_V1: cada reserva utiliza el celular del cliente.
   const [clientName, setClientName] = useState<string>('');
   const [clientPhone, setClientPhone] = useState<string>('');
@@ -165,10 +176,11 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   useEffect(() => {
     let disposed = false;
     void fetchPublicBookingAvailability().then(
-      ({appointments:slots,specialDays:days}) => {
+      ({appointments:slots,specialDays:days,holidays:closedDates}) => {
         if (!disposed) {
           setAppointments(slots);
           setSpecialDays(days);
+          setHolidays(closedDates);
           setAvailabilityState('ready');
         }
       },
@@ -191,7 +203,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       refreshing = true;
       try {
         const latest = await fetchPublicBookingAvailability();
-        if (!disposed) {setAppointments(latest.appointments);setSpecialDays(latest.specialDays);}
+        if (!disposed) {setAppointments(latest.appointments);setSpecialDays(latest.specialDays);setHolidays(latest.holidays);}
       } catch (error) {
         console.error('No se pudo actualizar la disponibilidad:', error);
       } finally {
@@ -237,19 +249,23 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   const effectiveSchedule = resolvedHours(shopConfig.schedule, selectedBarber?.workingSchedule);
   const rawSchedule = effectiveSchedule || {};
   const specialDate=activeDayObj?specialDateForLabel(activeDayObj.dateString):null;
+  const holidayName=activeDayObj?.serviceDate?holidays[activeDayObj.serviceDate]:undefined;
   const specialStatus=specialDate?specialDays[specialDate]:null;
   const selectedOffer=specialStatus?.state==='active'
     ? specialStatus.offers.find(o=>o.barberId===selectedBarber?.id && o.serviceId===selectedService?.id):null;
   const specialHours=selectedOffer
     ? {isOpen:true,openTime:selectedOffer.opensAt,closeTime:selectedOffer.closesAt}
     : {isOpen:false,openTime:'07:00',closeTime:'07:00'};
-  const currentDayRule = specialDate ? specialHours : rawSchedule[currentDayKey] || {
+  const currentDayRule = holidayName ? {isOpen:false,openTime:'00:00',closeTime:'00:00'}
+    : specialDate ? specialHours : rawSchedule[currentDayKey] || {
     isOpen: true,
     openTime: '09:00',
     closeTime: '19:00',
   };
   const shopClosedOnSelectedDay = shopConfig.schedule[currentDayKey]?.isOpen !== true;
-  const closedDayMessage = specialDate
+  const closedDayMessage = holidayName
+    ? `La barbería está cerrada por feriado: ${holidayName}. Elegí otra fecha.`
+    : specialDate
     ? specialStatus?.state !== 'active'
       ? 'Esta jornada especial todavía no está habilitada para reservar.'
       : !selectedOffer && (specialDate==='2026-12-24'||specialDate==='2026-12-31')
@@ -276,6 +292,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   };
 
   const checkSlotBooked = (barberId: string, dateStr: string, timeSlot: string): boolean => {
+    const iso=days.find(day=>day.dateString===dateStr)?.serviceDate;
+    if(iso && holidays[iso])return true;
     const duration = selectedService?.durationMinutes || 60;
     // Solo comienzos en horas completas y sin solapamientos con reservas previas.
     // El servidor y PostgreSQL vuelven a comprobarlo antes de insertar.
@@ -455,7 +473,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
         }
         // Una reserva concurrente requiere actualizar los horarios, no
         // volver a consultar antes de cada POST.
-        void fetchPublicBookingAvailability().then(v=>{setAppointments(v.appointments);setSpecialDays(v.specialDays)}).catch(() => {});
+        void fetchPublicBookingAvailability().then(v=>{setAppointments(v.appointments);setSpecialDays(v.specialDays);setHolidays(v.holidays)}).catch(() => {});
       } finally {
         setIsSubmitting(false);
       }
@@ -518,6 +536,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
         const updatedSlots = await fetchPublicBookingAvailability();
         setAppointments(updatedSlots.appointments);
         setSpecialDays(updatedSlots.specialDays);
+        setHolidays(updatedSlots.holidays);
         setAvailabilityState('ready');
       } catch (refreshError) {
         // Sin datos actualizados, bloquear los horarios hasta el reintento.
@@ -973,17 +992,22 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                           {days.map((day) => {
                             const isSelected = selectedDate === day.dateString;
                             const isSpecialHoliday = isSpecialDate(day.serviceDate || '');
+                            const isClosedHoliday = day.serviceDate ? Boolean(holidays[day.serviceDate]) : false;
                             return (
                               <button
                                 key={day.dateString}
                                 type="button"
                                 aria-pressed={isSelected}
+                                aria-label={isClosedHoliday ? `${day.dayName} ${day.dayNumber} ${day.monthName}: cerrado por feriado` : undefined}
+                                disabled={isClosedHoliday}
                                 onClick={() => {
                                   setSelectedDate(day.dateString);
                                   setSelectedTime(null);
                                 }}
                                 className={`relative flex-shrink-0 w-[4.5rem] min-h-[6rem] py-3 px-2 rounded-2xl border text-center transition-all flex flex-col items-center justify-center cursor-pointer snap-start active:scale-95 touch-manipulation ${
-                                  isSpecialHoliday
+                                  isClosedHoliday
+                                    ? 'border-rose-900/60 bg-rose-950/30 text-rose-200/60 cursor-not-allowed opacity-70'
+                                    : isSpecialHoliday
                                     ? 'holiday-calendar-day'
                                     : isSelected
                                       ? 'bg-zinc-100 text-zinc-950 font-bold border-transparent shadow-md'
@@ -998,6 +1022,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                                 </span>
                                 <span className="text-lg font-extrabold my-0.5">{day.dayNumber}</span>
                                 <span className="text-[10px] opacity-75">{day.monthName}</span>
+                                {isClosedHoliday && <span className="mt-1 text-[9px] font-bold text-rose-300">Cerrado</span>}
                               </button>
                             );
                           })}
@@ -1020,7 +1045,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               <button type="button" onClick={() => {
                                 setAvailabilityState('loading');
                                 void fetchPublicBookingAvailability().then(
-                                  (v) => { setAppointments(v.appointments);setSpecialDays(v.specialDays); setAvailabilityState('ready'); },
+                                  (v) => { setAppointments(v.appointments);setSpecialDays(v.specialDays);setHolidays(v.holidays); setAvailabilityState('ready'); },
                                   () => setAvailabilityState('error')
                                 );
                               }} className="px-4 py-2 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-semibold">
