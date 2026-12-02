@@ -56,7 +56,8 @@ function previouslyLoadedPosts():InstagramPost[] {
     const raw=sessionStorage.getItem(PUBLIC_CACHE_KEY);
     if(!raw)return [];
     const data=JSON.parse(raw) as {savedAt?:number;posts?:unknown};
-    if(!Number.isFinite(data.savedAt)||Date.now()-Number(data.savedAt)>PUBLIC_CACHE_AGE_MS)return [];
+    if(typeof data.savedAt!=='number'||!Number.isFinite(data.savedAt)||
+      Date.now()-data.savedAt>PUBLIC_CACHE_AGE_MS)return [];
     return safePublicPosts(data.posts);
   }catch{return [];}
 }
