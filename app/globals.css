@@ -68,6 +68,7 @@
 
 .december-specials {
   --december-mint: #68eeb5;
+  --december-muted: #c9e1d5;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -81,6 +82,11 @@
     radial-gradient(ellipse at 84% 3%, #0d3325, transparent 58%),
     linear-gradient(155deg, #081913, #030c09 64%, #09271c);
   box-shadow: inset 0 1px 14px #41e9a528, 0 3px 20px #0d80532e;
+}
+
+.december-specials--compact {
+  padding: .75rem clamp(.75rem, 3.5vw, 1rem);
+  border-radius: 1rem;
 }
 
 .december-specials__art {
@@ -184,7 +190,7 @@
 }
 
 .december-specials__hours {
-  color: #c9e1d5;
+  color: var(--december-muted);
   font-size: .8125rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -217,4 +223,16 @@
     border-color: #9ff8cf;
     background: #164433;
   }
+}
+
+.december-specials__date--button {
+  min-height: 3rem;
+  padding: .45rem .2rem;
+  cursor: pointer;
+}
+
+.december-specials__date--button[aria-pressed="true"] {
+  border-color: #9ff8cf;
+  background: #164433;
+  box-shadow: inset 0 0 0 1px #9ff8cf;
 }

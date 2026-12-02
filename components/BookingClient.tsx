@@ -17,6 +17,7 @@ import {
   XCircle,
   Hash,
   UserCheck,
+  CalendarCheck,
 } from 'lucide-react';
 import {
   ServiceItem,
@@ -925,19 +926,19 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
 
                       {specialDaysInCalendar.length>0&&(
                         <section aria-label="Fechas especiales de diciembre"
-                          className="rounded-2xl border border-[#987250]/50 bg-[#211c1a] p-3.5">
-                          <div className="flex items-center justify-between gap-2">
+                          className="december-specials december-specials--compact">
+                          <div className="flex items-center gap-3">
+                            <CalendarCheck aria-hidden="true" size={20} className="shrink-0 text-[var(--december-mint)]" />
                             <div>
-                              <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#d2aa80]">
+                              <h3 className="text-base font-extrabold leading-tight tracking-tight text-[var(--december-mint)]">
                                 Fechas especiales
-                              </p>
-                              <p className="mt-0.5 text-xs text-zinc-300">
+                              </h3>
+                              <p className="mt-1 text-xs text-[var(--december-muted)]">
                                 Elegí una fecha sin recorrer el calendario
                               </p>
                             </div>
-                            <span aria-hidden="true" className="text-[#d2aa80]">✦</span>
                           </div>
-                          <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+                          <div className="mt-3 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
                             {specialDaysInCalendar.map(day=>{
                               const iso=day.serviceDate!;
                               const isChosen=selectedDate===day.dateString;
@@ -948,11 +949,9 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                                   aria-label={`Reservar el ${day.dayNumber} de diciembre, de 07:00 a ${closesLate?'24:00':'17:00'}`}
                                   aria-pressed={isChosen}
                                   onClick={()=>{setSelectedDate(day.dateString);setSelectedTime(null);setFormError('');}}
-                                  className={`min-w-0 rounded-xl border px-1 py-2.5 text-center transition-colors touch-manipulation
-                                    ${isChosen?'border-[#dfba88] bg-[#4b382b] text-[#fff0dc]':
-                                      'border-[#735940]/70 bg-zinc-950/65 text-zinc-100 hover:border-[#c09c71]'}`}>
-                                  <span className="block text-[13px] font-extrabold tabular-nums">{day.dayNumber} dic</span>
-                                  <span className="mt-0.5 block text-[10px] text-zinc-300">
+                                  className="december-specials__date december-specials__date--button">
+                                  <span className="text-[13px] font-extrabold tabular-nums text-[#f5faf7]">{day.dayNumber} dic</span>
+                                  <span className="text-[11px] tabular-nums text-[var(--december-muted)]">
                                     {closesLate?'07–24 h':'07–17 h'}
                                   </span>
                                   {!isPublished&&availabilityState==='ready'&&(
@@ -962,7 +961,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               );
                             })}
                           </div>
-                          <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--december-muted)]">
                             23 y 30: último corte a las 23:00 · 24 y 31: último corte a las 16:00.
                           </p>
                         </section>

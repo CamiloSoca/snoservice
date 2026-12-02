@@ -194,7 +194,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
               <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-zinc-950/35" />
             </div>
 
-            <div className="relative min-h-[240px] p-5 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="relative flex min-h-[160px] items-center p-5 sm:min-h-[240px] sm:p-9">
               <div className="flex items-center gap-4 sm:gap-6">
                 {logoImage && (
                   <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-white/20 shadow-2xl bg-zinc-950 shrink-0">
@@ -218,20 +218,23 @@ export default function HomeClient({initialShop,featuredRetail}: {
                   </div>
                 </div>
               </div>
-
-              <Link
-                href="/agendar"
-                prefetch={true}
-                className="flex w-full shrink-0 touch-manipulation items-center justify-center gap-3 rounded-2xl bg-white px-6 py-4 text-sm font-extrabold text-zinc-950 shadow-[0_12px_28px_rgba(0,0,0,0.2)] transition-[transform,background-color] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:w-auto"
-              >
-                <span>Reservar turno</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-5xl px-4 pt-3"><DecemberAccent/></section>
+        <div className="mx-auto max-w-5xl space-y-3 px-4 pt-3">
+          <DecemberAccent />
+          <div className="flex sm:justify-end">
+            <Link
+              href="/agendar"
+              prefetch={true}
+              className="flex w-full touch-manipulation items-center justify-center gap-3 rounded-2xl bg-white px-6 py-4 text-sm font-extrabold text-zinc-950 shadow-[0_12px_28px_rgba(0,0,0,0.2)] transition-[transform,background-color] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:w-auto"
+            >
+              <span>Reservar turno</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
 
         <Suspense fallback={<section aria-label="Ceras disponibles" className="mx-auto max-w-5xl px-4 pt-5">
           <div className="h-28 animate-pulse rounded-[24px] border border-emerald-500/10 bg-[#141917]" aria-hidden="true"/>
