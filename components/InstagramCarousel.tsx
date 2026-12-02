@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Image from 'next/image';
 import { ExternalLink, Heart, Play } from 'lucide-react';
 import { resolveLoopIndex } from '@/lib/instagram-carousel-loop';
+import {HolidayGalleryTrim} from '@/components/HolidayDetails';
 
 type InstagramPost = {
   id: string;
@@ -219,6 +220,7 @@ export default function InstagramCarousel({
   return (
     <section ref={sectionRef} className="mx-auto max-w-5xl px-4 py-5 sm:py-7" aria-label="Instagram de la barbería">
       <div className="relative isolate overflow-hidden rounded-3xl border border-white/[0.10] bg-[#121615] text-white shadow-[0_16px_40px_rgba(0,0,0,0.14)]">
+        <HolidayGalleryTrim />
         {/* Una sola imagen de portada ocupa el box completo: no hay otra copia en el encabezado. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           {bannerUrl ? (
