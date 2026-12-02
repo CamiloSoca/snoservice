@@ -18,6 +18,7 @@ import {
   Hash,
   UserCheck,
   CalendarCheck,
+  Sparkles,
 } from 'lucide-react';
 import {
   ServiceItem,
@@ -961,10 +962,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               );
                             })}
                           </div>
-                          <p className="mt-2 text-xs leading-relaxed text-[var(--december-muted)]">
-                            23 y 30: último corte a las 23:00 · 24 y 31: último corte a las 16:00.
-                          </p>
-                        </section>
+                         </section>
                       )}
 
                       <div>
@@ -974,20 +972,31 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                         <div className="flex overflow-x-auto gap-2 pb-2 no-scrollbar snap-x [-webkit-overflow-scrolling:touch]">
                           {days.map((day) => {
                             const isSelected = selectedDate === day.dateString;
+                            // El 25 tiene un guiño navideño visual, pero NO es jornada especial:
+                            // conserva las reglas normales de disponibilidad y precios.
+                            const isSpecialHoliday = isSpecialDate(day.serviceDate || '');
+                            const isChristmasDay = day.serviceDate === '2026-12-25';
+                            const hasFestiveStyle = isSpecialHoliday || isChristmasDay;
                             return (
                               <button
                                 key={day.dateString}
                                 type="button"
+                                aria-pressed={isSelected}
                                 onClick={() => {
                                   setSelectedDate(day.dateString);
                                   setSelectedTime(null);
                                 }}
-                                className={`flex-shrink-0 w-[4.5rem] py-3 px-2 rounded-2xl border text-center transition-all flex flex-col items-center cursor-pointer snap-start active:scale-95 touch-manipulation ${
-                                  isSelected
-                                    ? 'bg-zinc-100 text-zinc-950 font-bold border-transparent shadow-md'
-                                    : 'bg-zinc-950/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                                className={`relative flex-shrink-0 w-[4.5rem] min-h-[6rem] py-3 px-2 rounded-2xl border text-center transition-all flex flex-col items-center justify-center cursor-pointer snap-start active:scale-95 touch-manipulation ${
+                                  hasFestiveStyle
+                                    ? `holiday-calendar-day ${isChristmasDay ? 'holiday-calendar-day--christmas' : ''}`
+                                    : isSelected
+                                      ? 'bg-zinc-100 text-zinc-950 font-bold border-transparent shadow-md'
+                                      : 'bg-zinc-950/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                                 }`}
                               >
+                                {hasFestiveStyle && (
+                                  <Sparkles aria-hidden="true" className="absolute right-1 top-1 h-3 w-3 opacity-85" />
+                                )}
                                 <span className="text-[10px] opacity-75 uppercase tracking-wider">
                                   {day.dayName}
                                 </span>
