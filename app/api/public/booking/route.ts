@@ -45,12 +45,25 @@ export async function GET() {
   try {
     const supabase = getSupabaseServer();
 
-    const { data, error } = await supabase
-      .from('appointments')
-      .select('barber_id,date_string,time_slot,duration_minutes,status')
-      .eq('shop_id', SHOP_UUID)
-      .neq('status', 'cancelado')
-      .in('date_string', getVisibleBookingDates());
+    const startedAt = performance.now();
+    // Consultas independientes: no encadenar los viajes a Supabase.
+    // La disponibilidad sigue siendo privada, sin caché, y se valida al reservar.
+    const [appointmentsResult, fixedResult, holidayResult, specialDays] = await Promise.all([
+      supabase.from('appointments')
+        .select('barber_id,date_string,time_slot,duration_minutes,status')
+        .eq('shop_id', SHOP_UUID)
+        .neq('status', 'cancelado')
+        .in('date_string', getVisibleBookingDates()),
+      supabase.from('fixed_bookings')
+        .select('barber_id,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates')
+        .eq('shop_id',SHOP_UUID).eq('active',true),
+      supabase.from('shop_holidays')
+        .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true),
+      readPublishedSpecialDays(),
+    ]);
+    const {data,error} = appointmentsResult;
+    const {data:fixed,error:fixedErr}=fixedResult;
+    const {data:holidayRows,error:holidaysError}=holidayResult;
 
     if (error) {
       console.error('No se pudo consultar la disponibilidad:', error.code);
@@ -60,17 +73,10 @@ export async function GET() {
       );
     }
 
-    const {data:fixed,error:fixedErr}=await supabase.from('fixed_bookings')
-      .select('barber_id,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates')
-      .eq('shop_id',SHOP_UUID).eq('active',true);
     if(fixedErr)return NextResponse.json({error:'No se pudo consultar agenda fija.'},{status:503});
-    // Cierres excepcionales definidos en BD: no depender del horario semanal.
-    const {data:holidayRows,error:holidaysError}=await supabase.from('shop_holidays')
-      .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true);
     if(holidaysError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503});
     const holidays=withConfirmedClosures(Object.fromEntries(
       (holidayRows||[]).map(row=>[row.holiday_date,row.name])));
-    const specialDays=await readPublishedSpecialDays();
     const visibleDays=businessDayOptions(new Date(),30);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Montevideo',
       year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -96,7 +102,7 @@ export async function GET() {
     }));
 
     return NextResponse.json({ appointments: [...sanitizedSlots,...fixedSlots], specialDays, holidays }, {
-      headers: {'Cache-Control': 'private, no-store'},
+      headers: {'Cache-Control': 'private, no-store', 'Server-Timing': 'availability;dur='+ (performance.now()-startedAt).toFixed(1)},
     });
   } catch {
     return NextResponse.json(
