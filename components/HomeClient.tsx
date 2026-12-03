@@ -4,6 +4,7 @@
 import { useState, useEffect, Suspense, use } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import OptimizedPhoto from '@/components/OptimizedPhoto';
 import BarberDetailPanel from '@/components/BarberDetailPanel';
 import InstagramCarousel from '@/components/InstagramCarousel';
 import RetailProductPhoto from '@/components/RetailProductPhoto';
@@ -266,8 +267,7 @@ export default function HomeClient({initialShop,featuredRetail}: {
                     <button type="button" onClick={() => setSelectedBarber(b)} className="block w-full text-left">
                       <div className="relative flex aspect-[5/4] items-center justify-center overflow-hidden bg-zinc-800">
                         {b.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={b.imageUrl} alt={'Foto de ' + b.name} loading="lazy" className="h-full w-full object-cover" />
+                          <OptimizedPhoto src={b.imageUrl} alt={'Foto de ' + b.name} fill sizes="(max-width: 767px) 45vw, 240px" loading="lazy" quality={72} className="object-cover" />
                         ) : (
                           <span className="text-4xl font-extrabold text-zinc-400">{b.name.charAt(0)}</span>
                         )}
