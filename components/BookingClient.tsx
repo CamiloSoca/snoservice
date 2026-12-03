@@ -4,6 +4,7 @@
 import { useState, useRef, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import OptimizedPhoto from '@/components/OptimizedPhoto';
 import {
   Scissors,
   Clock,
@@ -586,7 +587,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
           <div className="flex items-center space-x-2.5">
             {logoImage ? (
               <div className="w-9 h-9 rounded-xl overflow-hidden border border-zinc-700/60 bg-zinc-900 shrink-0">
-                <img src={logoImage} alt={shopConfig.name} className="w-full h-full object-cover" />
+                <OptimizedPhoto src={logoImage} alt={shopConfig.name} width={36} height={36} sizes="36px" className="w-full h-full object-cover" />
               </div>
             ) : (
               <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center">
@@ -859,7 +860,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               <div className="flex items-center space-x-3.5 min-w-0">
                                 <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-zinc-800 border border-zinc-700 flex items-center justify-center">
                                   {service.imageUrl ? (
-                                    <img src={service.imageUrl} alt={service.name} className="w-full h-full object-cover" />
+                                    <OptimizedPhoto src={service.imageUrl} alt={service.name} width={48} height={48} sizes="48px" loading="lazy" quality={72} className="w-full h-full object-cover" />
                                   ) : (
                                     <div className={isSelected ? 'text-emerald-300' : 'text-zinc-100'}>
                                       <Scissors className="w-4 h-4" />
@@ -917,7 +918,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                               <div className="flex items-center space-x-3.5">
                                 <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center font-extrabold text-base bg-zinc-800 border border-zinc-700 text-zinc-100 shrink-0">
                                   {barber.imageUrl ? (
-                                    <img src={barber.imageUrl} alt={'Foto de ' + barber.name} loading="lazy" className="w-full h-full object-cover" />
+                                    <OptimizedPhoto src={barber.imageUrl} alt={'Foto de ' + barber.name} width={48} height={48} sizes="48px" loading="lazy" quality={72} className="w-full h-full object-cover" />
                                   ) : barber.name.charAt(0)}
                                 </div>
                                 <div>
