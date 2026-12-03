@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import OptimizedPhoto from '@/components/OptimizedPhoto';
 import { ArrowLeft, ArrowRight, Calendar, Check, MapPin, X } from 'lucide-react';
 import type { PublicShopData } from '@/lib/public-shop-data';
 
@@ -66,11 +67,11 @@ export default function BarberDetailPanel({shop, barber, onClose}: {
         <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">
           <div className="relative flex min-h-[280px] items-end overflow-hidden bg-zinc-800 sm:min-h-[340px]">
             {barber.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <OptimizedPhoto
                 src={barber.imageUrl}
                 alt={'Foto de ' + barber.name}
-                className="absolute inset-0 h-full w-full object-cover object-center"
+                fill sizes="(max-width: 767px) 100vw, 736px" quality={72}
+                className="object-cover object-center"
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950">
