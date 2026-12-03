@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import OptimizedPhoto from '@/components/OptimizedPhoto';
 import { ExternalLink, Heart, Play } from 'lucide-react';
 import { resolveLoopIndex } from '@/lib/instagram-carousel-loop';
 import {HolidayGalleryTrim} from '@/components/HolidayDetails';
@@ -290,8 +291,7 @@ export default function InstagramCarousel({
                       (isDark ? 'border-zinc-700/80 hover:border-emerald-400' : 'border-zinc-200 hover:border-emerald-500')}
                   >
                     {/* URLs reales de Instagram; sin widgets ni scripts de terceros. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <OptimizedPhoto
                       src={post.imageUrl}
                       alt={post.caption || 'Publicación de ' + shopName}
                       loading={index === cloneCount ? 'eager' : 'lazy'}
@@ -300,6 +300,8 @@ export default function InstagramCarousel({
                       referrerPolicy="no-referrer"
                       width={480}
                       height={600}
+                      sizes="(max-width: 639px) 72vw, (max-width: 1023px) 42vw, 300px"
+                      quality={72}
                       className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                     />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 via-black/10 to-transparent px-3 pb-3 pt-12">
