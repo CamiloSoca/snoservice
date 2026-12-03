@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: '**.supabase.co', pathname: '/storage/v1/object/public/**' },
       { protocol: 'https', hostname: 'www.bookly.uy', pathname: '/uploads/**' },
+      // Meta sirve miniaturas firmadas; limitar al CDN y a sus rutas de medios.
+      { protocol: 'https', hostname: '*.cdninstagram.com', pathname: '/v/**' },
     ],
   },
   allowedDevOrigins: ['*'],
