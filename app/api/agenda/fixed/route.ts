@@ -28,54 +28,55 @@ export async function GET(request:Request){
    .select('id,barber_id,service_id,client_name,client_phone,client_email,weekday,time_slot,duration_minutes,start_date,end_date,skipped_dates,complimentary,services(name,price),barbers(name)')
    .eq('shop_id',SHOP_UUID).eq('active',true);
  if(!admin&&staff)query=query.eq('barber_id',staff.sub);
- const {data,error}=await query;
+ const startedAt=performance.now();
+ const [rulesResult,holidayResult]=await Promise.all([
+   query,
+   db.from('shop_holidays').select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true)
+     .gte('holiday_date',start).lte('holiday_date',end),
+ ]);
+ const {data,error}=rulesResult;
  if(error)return NextResponse.json({error:'No se pudieron cargar los clientes fijos.'},{status:503,headers});
  const rows=data||[];
- const {data:holidayRows,error:holidayError}=await db.from('shop_holidays')
-   .select('holiday_date,name').eq('shop_id',SHOP_UUID).eq('is_closed',true)
-   .gte('holiday_date',start).lte('holiday_date',end);
+ const {data:holidayRows,error:holidayError}=holidayResult;
  if(holidayError)return NextResponse.json({error:'No se pudieron consultar los feriados.'},{status:503,headers});
  const holidays=withConfirmedClosures(Object.fromEntries(
    (holidayRows||[]).map(item=>[item.holiday_date,item.name])));
  // No cargar toda la historia financiera: sólo los días abiertos en el calendario.
- const {data:charges,error:chargesError}=rows.length>0
-  ? await db.from('manual_charges')
-      .select('id,fixed_booking_id,fixed_occurrence_date,amount,payment_method')
-      .eq('shop_id',SHOP_UUID)
-      .in('fixed_booking_id',rows.map(r=>r.id))
-      .gte('fixed_occurrence_date',start).lte('fixed_occurrence_date',end)
-  : {data:[],error:null};
- if(chargesError)return NextResponse.json({error:'No se pudo comprobar cuáles fijos están completados.'},
-   {status:503,headers});
-  const ids=rows.map(r=>r.id);
-  const plansResult=ids.length?await db.from('fixed_monthly_plans')
-    .select('fixed_booking_id,monthly_price,included_cuts,active')
-    .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
-    :{data:[],error:null};
-  if(plansResult.error)return NextResponse.json({error:'No se pudieron consultar los abonos.'},{status:503,headers});
-  const periodsResult=ids.length?await db.from('fixed_monthly_periods')
-    .select('id,fixed_booking_id,period_month,included_cuts')
-    .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
-    .gte('period_month',start.slice(0,7)+'-01').lte('period_month',end.slice(0,7)+'-01')
-    :{data:[],error:null};
-  if(periodsResult.error)return NextResponse.json({error:'No se pudieron consultar los pagos de abono.'},{status:503,headers});
-  const periodIds=(periodsResult.data||[]).map(p=>p.id);
-  const usesResult=periodIds.length?await db.from('fixed_monthly_uses')
-    .select('id,fixed_booking_id,period_id,occurrence_date')
-    .eq('shop_id',SHOP_UUID).in('period_id',periodIds)
-    :{data:[],error:null};
-  if(usesResult.error)return NextResponse.json({error:'No se pudieron consultar los cortes abonados.'},{status:503,headers});
-  const courtesyResult=ids.length?await db.from('fixed_courtesy_uses')
-    .select('id,fixed_booking_id,occurrence_date')
-    .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
-    .gte('occurrence_date',start).lte('occurrence_date',end)
-    :{data:[],error:null};
-  if(courtesyResult.error)return NextResponse.json({error:'No se pudieron cargar las cortesías.'},{status:503,headers});
-  // El correo no puede impedir ver ni completar la agenda.
-  const noticesResult=periodIds.length?await db.from('fixed_monthly_notices')
-    .select('period_id,status').eq('shop_id',SHOP_UUID).in('period_id',periodIds)
-    :{data:[],error:null};
-  if(noticesResult.error)console.warn('Estado SMTP del abono no disponible:',noticesResult.error.code);
+ const ids=rows.map(r=>r.id);
+ const empty={data:[],error:null};
+ const [chargeResult,plansResult,periodsResult,courtesyResult]=await Promise.all([
+   ids.length?db.from('manual_charges')
+     .select('id,fixed_booking_id,fixed_occurrence_date,amount,payment_method')
+     .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
+     .gte('fixed_occurrence_date',start).lte('fixed_occurrence_date',end):empty,
+   ids.length?db.from('fixed_monthly_plans')
+     .select('fixed_booking_id,monthly_price,included_cuts,active')
+     .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids):empty,
+   ids.length?db.from('fixed_monthly_periods')
+     .select('id,fixed_booking_id,period_month,included_cuts')
+     .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
+     .gte('period_month',start.slice(0,7)+'-01').lte('period_month',end.slice(0,7)+'-01'):empty,
+   ids.length?db.from('fixed_courtesy_uses')
+     .select('id,fixed_booking_id,occurrence_date')
+     .eq('shop_id',SHOP_UUID).in('fixed_booking_id',ids)
+     .gte('occurrence_date',start).lte('occurrence_date',end):empty,
+ ]);
+ const {data:charges,error:chargesError}=chargeResult;
+ if(chargesError)return NextResponse.json({error:'No se pudo comprobar cuáles fijos están completados.'},{status:503,headers});
+ if(plansResult.error)return NextResponse.json({error:'No se pudieron consultar los abonos.'},{status:503,headers});
+ if(periodsResult.error)return NextResponse.json({error:'No se pudieron consultar los pagos de abono.'},{status:503,headers});
+ if(courtesyResult.error)return NextResponse.json({error:'No se pudieron cargar las cortesías.'},{status:503,headers});
+ const periodIds=(periodsResult.data||[]).map(p=>p.id);
+ // Usos y avisos necesitan los identificadores de períodos, pero no dependen entre sí.
+ const [usesResult,noticesResult]=await Promise.all([
+   periodIds.length?db.from('fixed_monthly_uses')
+     .select('id,fixed_booking_id,period_id,occurrence_date')
+     .eq('shop_id',SHOP_UUID).in('period_id',periodIds):empty,
+   periodIds.length?db.from('fixed_monthly_notices')
+     .select('period_id,status').eq('shop_id',SHOP_UUID).in('period_id',periodIds):empty,
+ ]);
+ if(usesResult.error)return NextResponse.json({error:'No se pudieron consultar los cortes abonados.'},{status:503,headers});
+ if(noticesResult.error)console.warn('Estado SMTP del abono no disponible:',noticesResult.error.code);
   const periods=(periodsResult.data||[]).map(p=>({
     fixedBookingId:p.fixed_booking_id,month:p.period_month,
     includedCuts:p.included_cuts,used:(usesResult.data||[]).filter(u=>u.period_id===p.id).length,
@@ -110,5 +111,5 @@ export async function GET(request:Request){
    fixedBookingId:u.fixed_booking_id,occurrenceDate:u.occurrence_date,
    chargeId:u.id,amount:0,coveredByCourtesy:true,
  }));
- return NextResponse.json({items,completed:[...completed,...completedBySubscription,...completedByCourtesy],periods,holidays},{headers});
+ return NextResponse.json({items,completed:[...completed,...completedBySubscription,...completedByCourtesy],periods,holidays},{headers:{...headers,'Server-Timing':'fixed-agenda;dur='+(performance.now()-startedAt).toFixed(1)}});
 }
