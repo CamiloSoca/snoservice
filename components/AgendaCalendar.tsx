@@ -6,8 +6,8 @@ import type {AppointmentItem, BarberItem} from '@/lib/booking-store';
 import AppointmentDetailModal, {type AppointmentActionResult} from '@/components/AppointmentDetailModal';
 import type {OnSitePaymentMethod} from '@/lib/payment-method';
 import {monthlyExtraPaymentDue} from '@/lib/fixed-monthly-notice';
-import {isSpecialDate} from '@/lib/december-specials';
-import {withConfirmedClosures} from '@/lib/shop-holidays';
+import {allSpecialDates, isSpecialDate} from '@/lib/december-specials';
+import {CONFIRMED_CLOSED_DATES, closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
 import {
   agendaDayAppointments, appointmentStartMinute, calendarWeekDays,
   moveCalendarDay, readableDay, readableWeek, todayInMontevideo, bookingDateLabel,
@@ -81,6 +81,9 @@ function positionAppointments(appointments: AppointmentItem[]): AppointmentPosit
 }
 
 const HOUR_PX = 74;
+// Las jornadas abiertas vienen de la configuración comercial y los cierres
+// de la tabla de feriados confirmados. Es el mismo acceso para admin y barberos.
+const FIESTAS_DATES = [...allSpecialDates(), ...Object.keys(CONFIRMED_CLOSED_DATES)].sort();
 const formatMoney = (amount: number) => '$' + new Intl.NumberFormat('es-UY', {
   maximumFractionDigits: 0,
 }).format(amount);
@@ -201,6 +204,14 @@ export default function AgendaCalendar({
       .filter(appointment => filteredBarbers.some(barber => barber.id === appointment.barberId))
   ), [agendaEntries, selectedDate, filteredBarbers]);
 
+  // El resumen se calcula sobre el mismo snapshot privado de turnos y el
+  // filtro actual; no hace seis consultas adicionales ni expone datos ajenos.
+  const fiestasCounts = useMemo(() => Object.fromEntries(
+    FIESTAS_DATES.map(date => [date, agendaDayAppointments(ownAppointments, date)
+      .filter(appointment => filteredBarbers.some(barber => barber.id === appointment.barberId)).length])
+  ) as Record<string, number>, [ownAppointments, filteredBarbers]);
+  const showFiestas = today >= '2026-11-15' && today <= '2027-01-31';
+
   const selectedAppointment = calendarAppointments.find(
     appointment => appointment.id === selectedAppointmentId
   ) || null;
@@ -315,6 +326,48 @@ export default function AgendaCalendar({
             <strong className="text-zinc-200">{formatMoney(serviceAmount)}</strong> en servicios
           </div>
         </div>
+
+        {showFiestas && (
+          <div className="rounded-2xl border border-amber-600/25 bg-gradient-to-r from-[#211d18] via-zinc-950 to-[#152720] p-3 sm:p-3.5"
+            role="group" aria-label="Acceso rápido a la agenda de las fiestas">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#e7c58f]">
+                Fiestas · agendas rápidas
+              </span>
+              <span className="text-[10px] text-zinc-400">
+                Tocá una fecha para ver los turnos
+              </span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible"
+              aria-label="Fechas de diciembre y Año Nuevo">
+              {FIESTAS_DATES.map(date => {
+                const closed = closedHolidayName(date, holidays);
+                const active = view === 'dia' && selectedDate === date;
+                const dateLabel = Number(date.slice(-2)) + (date.slice(5, 7) === '01' ? ' ene' : ' dic');
+                const count = fiestasCounts[date] || 0;
+                return (
+                  <button key={date} type="button" aria-pressed={active}
+                    aria-label={closed ? 'Ver cierre de ' + dateLabel + ': ' + closed : 'Ver agenda del ' + dateLabel + ', ' + count + ' turnos'}
+                    onClick={() => {setSelectedDate(date);setView('dia');setSelectedAppointmentId(null);setActionFeedback('');}}
+                    className={'flex min-h-[68px] min-w-[88px] shrink-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:min-w-0 ' +
+                      (closed
+                        ? active
+                          ? 'border-zinc-400 bg-zinc-700 text-zinc-100'
+                          : 'border-zinc-700 bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                        : active
+                          ? 'border-emerald-300 bg-emerald-400 text-zinc-950 shadow-md'
+                          : 'border-[#836a49]/50 bg-[#29241e] text-[#f5e6ce] hover:border-[#c9a26c] hover:bg-[#372b22]')}>
+                    <span className="text-sm font-black tabular-nums">{dateLabel}</span>
+                    <span className={'text-[10px] font-semibold ' +
+                      (closed ? 'text-zinc-300' : active ? 'text-emerald-950' : 'text-[#d4b990]')}>
+                      {closed ? 'Cerrado' : syncState === 'connecting' ? 'Cargando…' : count + (count === 1 ? ' turno' : ' turnos')}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {mode === 'admin' && (
           <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filtrar por barbero">
