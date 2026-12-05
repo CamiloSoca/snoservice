@@ -17,7 +17,7 @@ import {suggestEmailCorrection} from '@/lib/email-validation';
 import {resolvedHours} from '@/lib/weekly-hours';
 import {businessDayOptions} from '@/lib/appointment-rules';
 import {readPublishedSpecialDays} from '@/lib/special-booking-server';
-import {specialDateForLabel, canOfferSpecialSlot} from '@/lib/december-specials';
+import {specialDateForLabel, canOfferSpecialSlot, isBlockedSpecialService} from '@/lib/december-specials';
 import {closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
 
 // Los turnos se guardan como "Mié 21 Oct" (sin año), el mismo formato
@@ -152,6 +152,11 @@ export async function POST(request: Request) {
     }
 
     const specialDate=specialDateForLabel(cleanDate);
+    if (specialDate && isBlockedSpecialService(serviceId)) {
+      return NextResponse.json({
+        error:'No se aceptan nuevas reservas de mechas ni color los días 23, 24, 30 y 31 de diciembre. Elegí otra fecha.',
+      },{status:409});
+    }
     const supabase = getSupabaseServer();
     // Antes de consultar precios o guardar, rechazar feriados de la barbería.
     // La base vuelve a validar en la transacción de inserción.
