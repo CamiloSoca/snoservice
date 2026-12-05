@@ -13,6 +13,13 @@ export const SPECIAL_DECEMBER_DAYS = {
 // IDs verificadas contra el catálogo de producción; nunca comparar nombres.
 export const CUT_SERVICE_ID = '94455fac-f8c6-41de-9dbd-41de989fe771';
 export const CUT_BEARD_SERVICE_ID = 'b160b6e7-6647-412b-bd81-53bde6d44604';
+// IDs del catálogo de 13 CUT: durante las cuatro jornadas se bloquean
+// NUEVAS reservas de color y mechas; las existentes quedan intactas.
+export const MECHAS_SERVICE_ID = 'be6f9b84-4618-43f4-b45f-5e6533b4e46c';
+export const COLOR_GLOBAL_SERVICE_ID = 'b1c46868-ca43-49ff-a6a2-3f300799015d';
+export const isBlockedSpecialService = (serviceId: string): boolean =>
+  serviceId === MECHAS_SERVICE_ID || serviceId === COLOR_GLOBAL_SERVICE_ID;
+
 
 export type SpecialDate = keyof typeof SPECIAL_DECEMBER_DAYS;
 export type SpecialOffer = {
@@ -58,12 +65,14 @@ function minute(value: string): number | null {
 }
 export function specialPrice(serviceId: string, date: SpecialDate, habitualPrice: number): number | null {
   if (!Number.isFinite(habitualPrice) || habitualPrice < 0) return null;
+  if (isBlockedSpecialService(serviceId)) return null;
   if (serviceId === CUT_SERVICE_ID) return 500;
   if (serviceId === CUT_BEARD_SERVICE_ID) return 600;
   return SPECIAL_DECEMBER_DAYS[date].cutsOnly ? null : habitualPrice;
 }
 export function canOfferSpecialSlot(date: SpecialDate, offer: SpecialOffer, startTime: string): boolean {
   const spec = SPECIAL_DECEMBER_DAYS[date];
+  if (isBlockedSpecialService(offer.serviceId)) return false;
   const start = minute(startTime);
   const first = minute(offer.opensAt), last = minute(offer.closesAt);
   const globalStart = minute(spec.opensAt), globalClose = minute(spec.closesAt);
