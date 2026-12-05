@@ -43,7 +43,7 @@ import {suggestEmailCorrection} from '@/lib/email-validation';
 import DecemberAccent from '@/components/DecemberAccent';
 import {fetchPublicBookingAvailability} from '@/lib/public-booking-availability';
 import {closedHolidayName, withConfirmedClosures} from '@/lib/shop-holidays';
-import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, specialSlotsForOffer, isSpecialDate, type SpecialDayAvailability} from '@/lib/december-specials';
+import {pendingSpecialDays, specialDateForLabel, canOfferSpecialSlot, specialSlotsForOffer, isSpecialDate, isBlockedSpecialService, type SpecialDayAvailability} from '@/lib/december-specials';
 
 const BOOKING_COOLDOWN_MS = 60 * 1000;
 const BOOKING_STORAGE_KEY = '13cut_last_booking_ts';
@@ -269,10 +269,12 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   const closedDayMessage = holidayName
     ? `La barbería está cerrada por feriado: ${holidayName}. Elegí otra fecha.`
     : specialDate
-    ? specialStatus?.state !== 'active'
+    ? selectedService && isBlockedSpecialService(selectedService.id)
+      ? 'Los días 23, 24, 30 y 31 de diciembre no se reservan mechas ni color. Elegí otra fecha.'
+      : specialStatus?.state !== 'active'
       ? 'Esta jornada especial todavía no está habilitada para reservar.'
       : !selectedOffer && (specialDate==='2026-12-24'||specialDate==='2026-12-31')
-        ? 'El 24 y el 31 solo se reserva corte o corte y barba.'
+        ? 'Estas jornadas especiales son solo para corte o corte y barba.'
         : 'Este servicio no está disponible con el profesional elegido en esa fecha.'
     : shopClosedOnSelectedDay
       ? 'La barbería está cerrada este día. Elegí otra fecha.'
@@ -332,7 +334,9 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
   };
 
   const displayedServices = (() => {
-    let list = services;
+    // Quien entra desde una jornada especial ve sólo las opciones reservables.
+    // En días comunes, mechas y color siguen disponibles con normalidad.
+    let list = specialDate ? services.filter(s => !isBlockedSpecialService(s.id)) : services;
     if (preselectedFromUrl && selectedBarber) {
       const filtered = services.filter(
         (s) =>
@@ -342,7 +346,8 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
       );
       list = filtered.length > 0 ? filtered : services;
     }
-    // Ordenamos de menor a mayor precio para que queden en orden perfecto
+    // El filtro del profesional no puede reintroducir servicios restringidos.
+    if(specialDate)list=list.filter(s=>!isBlockedSpecialService(s.id));
     return [...list].sort((a, b) => a.price - b.price);
   })();
 
@@ -958,7 +963,7 @@ function AgendarContent({initialShop}: {initialShop: PublicShopData}) {
                                 Fechas especiales
                               </h3>
                               <p className="mt-1 text-xs text-[var(--december-muted)]">
-                                Elegí una fecha sin recorrer el calendario
+                                23, 24, 30 y 31: solo cortes y corte con barba. Mechas y color no se reservan.
                               </p>
                             </div>
                           </div>
