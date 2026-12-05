@@ -2,7 +2,7 @@ import 'server-only';
 import {getSupabaseServer, SHOP_UUID} from '@/lib/supabase-server';
 import {
   allSpecialDates, canOfferSpecialSlot, isSpecialDate, pendingSpecialDays,
-  specialPrice, THIRTEEN_CUT_ID,
+  specialPrice, THIRTEEN_CUT_ID, isBlockedSpecialService,
   type SpecialDate, type SpecialDayAvailability, type SpecialOffer,
 } from '@/lib/december-specials';
 
@@ -34,6 +34,8 @@ export async function readPublishedSpecialDays(): Promise<SpecialDayAvailability
         const offers:SpecialOffer[]=[];
         for (const row of data) {
           if (typeof row.barber_id!=='string' || typeof row.service_id!=='string') return {date,offers:[]};
+          // No volver a publicar los servicios bloqueados, aunque exista configuración histórica.
+          if (isBlockedSpecialService(row.service_id)) continue;
           const opensAt=String(row.opens_at||'').slice(0,5);
           const closesAt=String(row.closes_at||'').slice(0,5);
           const price=Number(row.quoted_price);
